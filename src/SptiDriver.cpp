@@ -210,11 +210,18 @@ void CSptiDriver::InitialAsync(void)
 	debug = 0;
 }
 
-void CSptiDriver::FinalizeAsync(void)
+//   wait for the last asynchronous command and report its result
+bool CSptiDriver::FinalizeAsync(SRB_ExecSCSICmd &cmd)
 {
+	bool success;
+
 	WaitForSingleObject(m_hWaitEvent,INFINITE);
+	success = m_Status && m_SptiCmd.sptd.ScsiStatus == 0;
+	cmd.SRB_Status = success ? SS_COMP : 0;
+	memcpy(cmd.SenseArea,m_SptiCmd.ucSenseBuf,32);
 	m_Status = TRUE;
 	m_SptiCmd.sptd.ScsiStatus = 0;
+	return success;
 }
 
 bool CSptiDriver::ExecuteCommandAsync(SRB_ExecSCSICmd &cmd)

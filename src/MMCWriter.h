@@ -51,5 +51,6 @@ public:
 	bool EraseMedia(bool FastErase);
 	int GetBufferSize(void);
 	void GetErrorParams(BYTE &SK, BYTE &ASC, BYTE &ASCQ);
+	void SetErrorParams(BYTE SK, BYTE ASC, BYTE ASCQ);
 	bool ReadTrackInfo(BYTE * Buffer);
 };

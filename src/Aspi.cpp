@@ -41,8 +41,10 @@ void CAspi::InitialAsync(void)
 {
 }
 
-void CAspi::FinalizeAsync(void)
+bool CAspi::FinalizeAsync(SRB_ExecSCSICmd &cmd)
 {
+	cmd.SRB_Status = SS_COMP;
+	return true;
 }
 
 bool CAspi::ExecuteCommandAsync(SRB_ExecSCSICmd &cmd)

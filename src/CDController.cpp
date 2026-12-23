@@ -185,9 +185,9 @@ bool CCDController::ParseCueSheet(LPCSTR cue, DWORD ImageSize)
 	return m_Writer.ParseCueSheet(cue,ImageSize);
 }
 
-void CCDController::FinishWriting(void)
+bool CCDController::FinishWriting(void)
 {
-	m_Writer.FinishWriting();
+	return m_Writer.FinishWriting();
 }
 
 DWORD CCDController::GetLeadInSize(void)

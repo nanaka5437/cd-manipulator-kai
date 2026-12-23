@@ -129,12 +129,19 @@ void CAspiDriver::InitialAsync(void)
 	m_Ret = SS_COMP;
 }
 
-void CAspiDriver::FinalizeAsync(void)
+//   wait for the last asynchronous command and report its result
+bool CAspiDriver::FinalizeAsync(SRB_ExecSCSICmd &cmd)
 {
 	if(m_Ret == SS_PENDING){
 		WaitForSingleObject(m_hEvent,INFINITE);
 	}
 	m_Ret = SS_COMP;
+	if(m_Cmd.SRB_Cmd == SC_EXEC_SCSI_CMD && m_Cmd.SRB_Status != SS_COMP){
+		memcpy(&cmd,&m_Cmd,sizeof(m_Cmd));
+		return false;
+	}
+	cmd.SRB_Status = SS_COMP;
+	return true;
 }
 
 bool CAspiDriver::ExecuteCommandAsync(SRB_ExecSCSICmd &cmd)

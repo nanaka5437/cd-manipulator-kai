@@ -300,20 +300,22 @@ DWORD CWriteThread::WriteImage(void)
 		RetVal = WriteImageSubSS();
 	}
 
-	if(!RetVal && !m_StopFlag){
-		BYTE sk,asc,ascq;
-
-		m_CD->GetWriteErrorParams(sk,asc,ascq);
-		cs.Format("Error Status SK:%02X ASC:%02X ASCQ:%02X",sk,asc,ascq);
-		m_LogWnd->AddMessage(LOG_INFO,cs);
-	}
-
 	//   flush buffer
 	if(!m_StopFlag && RetVal){
 		Dlg->m_Message = MSG(37);
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
-		m_CD->FinishWriting();
+		if(!m_CD->FinishWriting()){
+			Dlg->m_Message = MSG(44);
+			m_LogWnd->AddMessage(LOG_ERROR,MSG(44));
+			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+			LogWriteErrorStatus();
+			RetVal = 0;
+		}
 	} else {
+		if(!RetVal && !m_StopFlag){
+			//   AbortWriting overwrites the sense data
+			LogWriteErrorStatus();
+		}
 		m_CD->AbortWriting();
 	}
 
@@ -454,7 +456,9 @@ DWORD CWriteThread::WriteImageSubMS(void)
 			}
 			Sub96 = m_SubMS.GeneratePreGap();
 			if(session == 0 && hPre != INVALID_HANDLE_VALUE){
-				ReadFile(hPre,Buffer,2352,&read,NULL);
+				if(!ReadFile(hPre,Buffer,2352,&read,NULL) || read != 2352){
+					m_SubMS.CreateZeroData(Buffer,lba);
+				}
 			} else {
 				m_SubMS.CreateZeroData(Buffer,lba);
 			}
@@ -698,9 +702,17 @@ DWORD CWriteThread::WriteImageSubSS(void)
 		return 0;
 	}
 	for(i=0;i<m_CD->GetImageFrames();i++){
-		ReadFile(hFile,Buffer,2352,&read,NULL);
 		if(m_StopFlag){
 			CloseHandle(hFile);
+			return 0;
+		}
+		if(!ReadFile(hFile,Buffer,2352,&read,NULL) || read != 2352){
+			CloseHandle(hFile);
+			if(m_CD->GetImageFileName() == NULL || *(m_CD->GetImageFileName()) == '\0'){
+				ReportSourceReadError(m_CueFileName);
+			} else {
+				ReportSourceReadError(m_CD->GetImageFileName());
+			}
 			return 0;
 		}
 		if(!m_CD->WriteRaw(Buffer)){
@@ -882,26 +894,40 @@ DWORD CWriteThread::Mastering(void)
 	if(!m_StopFlag && RetVal){
 		Dlg->m_Message = MSG(37);
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
-		m_CD->FinishWriting();
+		if(!m_CD->FinishWriting()){
+			Dlg->m_Message = MSG(44);
+			m_LogWnd->AddMessage(LOG_ERROR,MSG(44));
+			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+			LogWriteErrorStatus();
+			RetVal = 0;
+		}
 	} else {
+		if(!RetVal && !m_StopFlag){
+			//   AbortWriting overwrites the sense data
+			LogWriteErrorStatus();
+		}
 		m_CD->AbortWriting();
 	}
 
 	if(theSetting.m_Write_EjectTray){
-		Dlg->m_Message = MSG(38);
-		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		if(RetVal){
+			Dlg->m_Message = MSG(38);
+			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		}
 		m_CD->LoadTray(false);
 	}
 
-	if(!RetVal && !m_StopFlag){
-		BYTE sk,asc,ascq;
-
-		m_CD->GetWriteErrorParams(sk,asc,ascq);
-		cs.Format("Error Status SK:%02X ASC:%02X ASCQ:%02X",sk,asc,ascq);
-		m_LogWnd->AddMessage(LOG_INFO,cs);
-	}
-
 	return RetVal;
+}
+
+void CWriteThread::LogWriteErrorStatus(void)
+{
+	CString cs;
+	BYTE sk,asc,ascq;
+
+	m_CD->GetWriteErrorParams(sk,asc,ascq);
+	cs.Format("Error Status SK:%02X ASC:%02X ASCQ:%02X",sk,asc,ascq);
+	m_LogWnd->AddMessage(LOG_INFO,cs);
 }
 
 void CWriteThread::ReportSourceReadError(LPCSTR FileName)
