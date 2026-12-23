@@ -33,6 +33,7 @@ public:
 	afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);
 protected:
 	virtual BOOL OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext);
+	virtual void PostNcDestroy();
 public:
 	afx_msg void OnMove(int x, int y);
 	void SetLanguage(void);

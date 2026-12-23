@@ -31,6 +31,12 @@ CTocWindow::~CTocWindow()
 {
 }
 
+void CTocWindow::PostNcDestroy()
+{
+	// Owned and deleted explicitly by CCDMDlg; suppress CFrameWnd::PostNcDestroy() delete this.
+	CWnd::PostNcDestroy();
+}
+
 
 BEGIN_MESSAGE_MAP(CTocWindow, CFrameWnd)
 	ON_WM_CREATE()
