@@ -33,4 +33,5 @@ public:
 	bool CreateCueSheet(CString &CueSheet);
 	bool SkipAudioHeader(HANDLE hFile);
 	void ReportSourceReadError(LPCSTR FileName);
+	bool IsSourceFile(LPCSTR OutputPath);
 };
