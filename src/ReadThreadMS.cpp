@@ -334,6 +334,9 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 
 	TrackMode = 0;
 	TrackNo = 0;
+	BYTE DataMode[100] = {0};		//   mode of the first data sector in each track
+	int ModeTrack = 0;
+	TableOfContents *ModeToc = m_CD->GetTOC();
 	for(lba = lbaStart;lba < lbaEnd;lba++){
 		if(m_StopFlag){
 			return false;
@@ -404,6 +407,12 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 		if(RetFlag){
 			if(memcmp(Buffer,SyncBlock,12) == 0){
 				TrackMode = Buffer[15];
+				while(ModeTrack + 1 < ModeToc->m_LastTrack && lba >= ModeToc->m_Track[ModeTrack+1].m_MSF.GetByLBA()){
+					ModeTrack++;
+				}
+				if(DataMode[ModeTrack] == 0 && lba >= ModeToc->m_Track[ModeTrack].m_MSF.GetByLBA()){
+					DataMode[ModeTrack] = TrackMode;
+				}
 			} else {
 				TrackMode = 0;
 			}
@@ -558,6 +567,13 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 				PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 				Dlg->m_Progress.SetPos((int)Percent);
 			}
+		}
+	}
+
+	//   for the cue sheet
+	for(ModeTrack = 0;ModeTrack < ModeToc->m_LastTrack && ModeTrack < 100;ModeTrack++){
+		if(DataMode[ModeTrack] == 2 && ModeToc->m_Track[ModeTrack].m_TrackType == TRACKTYPE_DATA){
+			ModeToc->m_Track[ModeTrack].m_TrackType = TRACKTYPE_DATA_2;
 		}
 	}
 

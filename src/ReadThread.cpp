@@ -442,6 +442,10 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 	int BurstErrorCount;
 
 	BYTE* const singleBuffer=PGB(B);
+	if(TrackType == TRACKTYPE_DATA_2){
+		//   the TOC keeps this type after the disc was read once
+		TrackType = TRACKTYPE_DATA;
+	}
 	lbaStart = Start.GetByLBA();
 	lbaEnd = End.GetByLBA();
 	const DWORD batchEnd=lbaEnd-(std::min)(DWORD(boundaryGuard),lbaEnd-lbaStart);
