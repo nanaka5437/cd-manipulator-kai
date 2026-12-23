@@ -6,6 +6,7 @@
 #include "ReadTrackDialog.h"
 
 #include "Setting.h"
+#include "OverwriteConfirm.h"
 
 #define STR(i) (theSetting.m_Lang.m_Str[LP_READS + i])
 #define STRT(i) (theSetting.m_Lang.m_Str[LP_READT + i])
@@ -190,6 +191,22 @@ void CReadTrackDialog::OnBnClickedOk()
 	if(m_ImageName == ""){
 		MessageBox(MSG(119),CONF_MSG);
 		return;
+	}
+	{
+		std::vector<CString> Files;
+		CString cs;
+		int i;
+
+		for(i=0;i<m_Toc->m_LastTrack;i++){
+			if(m_Toc->m_Track[i].m_SelectFlag){
+				cs.Format("%s%02d.%s",(LPCSTR)m_ImageName,i+1,
+					(m_Toc->m_Track[i].m_TrackType == TRACKTYPE_AUDIO) ? "wav" : "iso");
+				Files.push_back(cs);
+			}
+		}
+		if(!ConfirmOverwriteFiles(this,Files)){
+			return;
+		}
 	}
 
 	//   from setting.cpp

@@ -9,6 +9,7 @@
 #include "WriteSettingDialog.h"
 #include "WriteProgressDialog.h"
 #include "Setting.h"
+#include "OverwriteConfirm.h"
 
 //   test
 #include "ThemeController.h"
@@ -257,20 +258,15 @@ void CMasteringFileDialog::OnTcnSelchangeTab(NMHDR *pNMHDR, LRESULT *pResult)
 //   The file dialog asks only about the selected name, not about the other files to be written
 bool CMasteringFileDialog::ConfirmOverwrite(LPCSTR FileName)
 {
-	CString CuePath,ImgPath,Existing;
+	CString CuePath,ImgPath;
+	std::vector<CString> Files;
 
 	CCreateThread::GetOutputPaths(FileName,CuePath,ImgPath);
-	if(CuePath.CompareNoCase(FileName) != 0 && GetFileAttributes(CuePath) != INVALID_FILE_ATTRIBUTES){
-		Existing += "\n" + CuePath;
+	if(CuePath.CompareNoCase(FileName) != 0){
+		Files.push_back(CuePath);
 	}
-	if(GetFileAttributes(ImgPath) != INVALID_FILE_ATTRIBUTES){
-		Existing += "\n" + ImgPath;
-	}
-	if(Existing.IsEmpty()){
-		return true;
-	}
-	return MessageBox(theSetting.m_Lang.Kai(KaiText::OverwriteImage) + "\n" + Existing,
-		WARNING_MSG,MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+	Files.push_back(ImgPath);
+	return ConfirmOverwriteFiles(this,Files);
 }
 
 void CMasteringFileDialog::OnBnClickedCreateIso()

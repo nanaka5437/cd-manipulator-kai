@@ -6,6 +6,7 @@
 #include "PregapAnalyzer.h"
 #include <atomic>
 #include <string>
+#include <vector>
 
 class CReadThread
 {
@@ -58,6 +59,10 @@ protected:
 	LPCSTR m_ImgFileName;
 	LPCSTR m_CueFileName;
 	void CreateFileName(void);
+public:
+	//   Files written when a disc is read to FileName with the current settings
+	static std::vector<CString> GetOutputFiles(LPCSTR FileName,const TableOfContents &Toc);
+protected:
 	CImageFile m_ImageFile;
 	bool ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool allowBatch=false,int boundaryGuard=0);
 	DWORD m_BatchedSectors=0;
