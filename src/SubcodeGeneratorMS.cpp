@@ -233,7 +233,7 @@ int CSubcodeGeneratorMS::GetPrivateProfileHex(LPCSTR AppName , LPCSTR KeyName, i
 		} else if(*p >= '0' && *p <= '9'){
 			RetValue += *p - '0';
 		} else {
-			return Default;
+			return DefValue;
 		}
 		p++;
 	}

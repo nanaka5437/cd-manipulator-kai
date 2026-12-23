@@ -296,7 +296,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 				ext.Empty();
 			}
 		}
-		if(file.GetLength() > 12 || ext.GetLength() > 4){
+		if(file.GetLength() > 8 || ext.GetLength() > 4){
 			int i;
 			for(i=0;i<10;i++){
 				NewName.Format("%s~%d%s",(LPCSTR)file.Left(6),i,ext.Left(4));
