@@ -532,7 +532,14 @@ bool CCreateThread::CreateIso(void)
 	if(m_TrackList->GetItemCount() == 1 && m_TrackList->GetItemData(0) == 0){
 		int j;
 		for(j=0;j<150;j++){
-			iso.CreateZeroSector(Buffer);
+			msf = CurrentFrames + 150;
+			memset(Buffer,0,2352);
+			edc.Mode1Raw(Buffer,msf.Minute,msf.Second,msf.Frame);
+			if(m_TrackList->GetItemText(0,1) == "MODE2/2352"){
+				//   an empty mode 2 form 1 sector : only sync and header are not zero
+				Buffer[15] = 2;
+				memset(Buffer+16,0,2352-16);
+			}
 			WriteFile(hFile,Buffer,2352,&wrote,NULL);
 			if(wrote != 2352){
 				Dlg->m_Message = MSG(44);
