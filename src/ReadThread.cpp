@@ -345,6 +345,36 @@ bool CReadThread::CreateCueSheet(void)
 	return true;
 }
 
+std::vector<CString> CReadThread::GetOutputFiles(LPCSTR FileName,const TableOfContents &Toc)
+{
+	std::vector<CString> Files;
+	CString base = FileName;
+
+	if(theSetting.m_TestReadMode || theSetting.m_ReadEngine == 3){
+		return Files;		//   test reading and comparing do not write
+	}
+	int dotPos = base.ReverseFind('.');
+	int slashPos = base.ReverseFind('\\');
+	if(dotPos > slashPos){
+		base = base.Left(dotPos);
+	}
+	if(theSetting.m_ReadEngine == 1){
+		Files.push_back(FileName);
+		if(Toc.m_LastTrack > 0 && Toc.m_Track[Toc.m_LastTrack-1].m_Session == 1){
+			Files.push_back(base + ".cue");
+		}
+		Files.push_back(base + ".img");
+		Files.push_back(base + ".sub");
+		if(theSetting.m_AnalyzePregap && CString(FileName).Right(4).CompareNoCase(".ccd") != 0){
+			Files.push_back(base + ".pre");
+		}
+	} else {
+		Files.push_back(base + ".cue");
+		Files.push_back(base + ".img");
+	}
+	return Files;
+}
+
 void CReadThread::CreateFileName(void)
 {
 	CString basePath = m_FileName;

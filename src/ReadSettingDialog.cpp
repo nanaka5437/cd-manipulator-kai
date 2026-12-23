@@ -53,7 +53,7 @@ void CReadSettingDialog::OnBnClickedBrowsfile()
 		return;
 	}
 	if(m_EngineList.GetCurSel() == 3){
-		CFileDialog dlg(TRUE,NULL,NULL,OFN_HIDEREADONLY |OFN_OVERWRITEPROMPT,MSG(22));
+		CFileDialog dlg(TRUE,NULL,NULL,OFN_HIDEREADONLY,MSG(22));
 
 		UpdateData(TRUE);
 
@@ -61,7 +61,7 @@ void CReadSettingDialog::OnBnClickedBrowsfile()
 			m_ImageName = dlg.GetPathName();
 		}
 	} else {
-		CFileDialog dlg(FALSE,NULL,NULL,OFN_HIDEREADONLY |OFN_OVERWRITEPROMPT,MSG(22));
+		CFileDialog dlg(FALSE,NULL,NULL,OFN_HIDEREADONLY,MSG(22));
 
 		UpdateData(TRUE);
 

@@ -13,6 +13,7 @@
 #include "SettingDialog.h"
 #include "SubQProgressDialog.h"
 #include "Setting.h"
+#include "OverwriteConfirm.h"
 #include "MsfDialog.h"
 #include "WriteProgressDialog.h"
 #include "WriteSettingDialog.h"
@@ -417,6 +418,9 @@ void CCDMDlg::OnToolCreateimage()
 						m_CD.ReadTOC();
 					}
 				}
+				if(!ConfirmOverwriteFiles(this,CReadThread::GetOutputFiles(Dlg.m_ImageName,*m_CD.GetTOC()))){
+					break;
+				}
 				ReadDlg.ReadDisc(&m_CD,m_LogWnd,Dlg.m_ImageName,true,createChd);
 				break;
 			} else {
@@ -664,6 +668,10 @@ void CCDMDlg::OnCdDuplicate()
 						MessageBox(MSG(74));
 						m_CD.ReadTOC();
 					}
+				}
+				if(!ConfirmOverwriteFiles(this,CReadThread::GetOutputFiles(Dlg.m_ImageName,*m_CD.GetTOC()))){
+					OnCdRecognize();
+					return;
 				}
 				ReadDlg.ReadDisc(&m_CD,m_LogWnd,Dlg.m_ImageName);
 				Success = ReadDlg.GetSuccessFlag();
