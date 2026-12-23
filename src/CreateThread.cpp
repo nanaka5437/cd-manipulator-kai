@@ -17,6 +17,47 @@ static DWORD WINAPI CreateIsoThread(LPVOID Thread)
 	return RetValue;
 }
 
+static bool GetFileIdentity(LPCSTR FileName,BY_HANDLE_FILE_INFORMATION &Info)
+{
+	HANDLE hFile;
+	BOOL Result;
+
+	hFile = CreateFile(FileName,0,FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+	if(hFile == INVALID_HANDLE_VALUE){
+		return false;
+	}
+	Result = GetFileInformationByHandle(hFile,&Info);
+	CloseHandle(hFile);
+	return Result != FALSE;
+}
+
+static bool IsSameFile(const BY_HANDLE_FILE_INFORMATION &Info,LPCSTR FileName)
+{
+	BY_HANDLE_FILE_INFORMATION Other;
+
+	return GetFileIdentity(FileName,Other) &&
+		Info.dwVolumeSerialNumber == Other.dwVolumeSerialNumber &&
+		Info.nFileIndexHigh == Other.nFileIndexHigh &&
+		Info.nFileIndexLow == Other.nFileIndexLow;
+}
+
+static bool ContainsFile(CDirStructure *Dir,const BY_HANDLE_FILE_INFORMATION &Info)
+{
+	CDirStructure *p;
+
+	for(p = Dir->GetFile();p != NULL;p = p->GetNext()){
+		if(IsSameFile(Info,p->m_RealFileName)){
+			return true;
+		}
+	}
+	for(p = Dir->GetDirectory();p != NULL;p = p->GetNext()){
+		if(ContainsFile(p,Info)){
+			return true;
+		}
+	}
+	return false;
+}
+
 CCreateThread::CCreateThread(void)
 {
 	m_LogWnd = NULL;
@@ -109,6 +150,27 @@ void CCreateThread::ReportSourceReadError(LPCSTR FileName)
 	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 }
 
+//   true : writing to OutputPath would destroy a file that goes into the image
+bool CCreateThread::IsSourceFile(LPCSTR OutputPath)
+{
+	BY_HANDLE_FILE_INFORMATION Info;
+	int i;
+
+	if(!GetFileIdentity(OutputPath,Info)){
+		return false;	//   does not exist yet
+	}
+	for(i=0;i<m_TrackList->GetItemCount();i++){
+		if(m_TrackList->GetItemData(i) == 0 && m_TrackList->GetItemText(i,1) == "Mastering"){
+			if(m_Dir != NULL && ContainsFile(m_Dir,Info)){
+				return true;
+			}
+		} else if(IsSameFile(Info,m_TrackList->GetItemText(i,2))){
+			return true;
+		}
+	}
+	return false;
+}
+
 bool CCreateThread::CreateIso(void)
 {
 	CString CueSheet;
@@ -128,6 +190,14 @@ bool CCreateThread::CreateIso(void)
 	m_LogWnd->AddMessage(LOG_INFO,MSG(63));
 	Dlg->m_Message = MSG(63);
 	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+	if(IsSourceFile(m_CuePath) || IsSourceFile(m_ImgPath)){
+		cs = theSetting.m_Lang.Kai(KaiText::OutputIsSource);
+		m_LogWnd->AddMessage(LOG_ERROR,cs);
+		Dlg->m_Message = cs;
+		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		return false;
+	}
+
 	if(CreateCueSheet(CueSheet)){
 		FILE *fp;
 		fp = fopen(m_CuePath,"w");
