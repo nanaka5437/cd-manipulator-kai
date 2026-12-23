@@ -17,6 +17,11 @@ CAspiDriver::CAspiDriver()
 	m_hEvent = NULL;
 	m_DeviceCount = 0;
 	m_CurrentDevice = 0;
+	m_Ha = 0;
+	m_Tgt = 0;
+	m_Lun = 0;
+	m_Ret = 0;
+	memset(&m_Cmd,0,sizeof(m_Cmd));
 
 	Initialize();
 }
@@ -69,6 +74,11 @@ void CAspiDriver::Initialize()
 	}
 
 	m_hEvent = CreateEvent(NULL,TRUE,FALSE,NULL);
+	if(m_hEvent == NULL){
+		FreeLibrary(m_hModule);
+		m_hModule = NULL;
+		return;
+	}
 
 	ScanBus();
 }

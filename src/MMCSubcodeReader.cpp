@@ -19,6 +19,9 @@ CMMCSubcodeReader::CMMCSubcodeReader(void)
 
 	m_Aspi = NULL;
 	m_TransBCD = false;
+	m_SK = 0;
+	m_ASC = 0;
+	m_ASCQ = 0;
 }
 
 CMMCSubcodeReader::~CMMCSubcodeReader(void)
@@ -40,7 +43,7 @@ bool CMMCSubcodeReader::ReadRaw16(MSFAddress Address, BYTE * Buffer)
 
 	memset(&cmd,0,sizeof(cmd));
 
-	cmd.SRB_BufLen = 2352 + 96;
+	cmd.SRB_BufLen = 2352 + 16;
 	cmd.SRB_BufPointer = Buffer;
 	cmd.SRB_CDBLen = 12;
 	cmd.SRB_Flags      = SRB_DIR_IN;

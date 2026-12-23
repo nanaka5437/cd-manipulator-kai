@@ -156,7 +156,16 @@ void CSptiDriver::Execute(SRB_ExecSCSICmd &cmd, DWORD timeout, DWORD* readError)
 		m_SptiCmd.sptd.DataBuffer = cmd.SRB_BufPointer;
 	} else {
 		if(m_Buffer.GetBufferSize() < cmd.SRB_BufLen){
-			m_Buffer.CreateBuffer(cmd.SRB_BufLen);
+			if(m_Buffer.CreateBuffer(cmd.SRB_BufLen) == NULL){
+				if(readError) *readError = ERROR_OUTOFMEMORY;
+				cmd.SRB_Status = 0;
+				return;
+			}
+		}
+		if(m_Buffer.GetBuffer() == NULL){
+			if(readError) *readError = ERROR_OUTOFMEMORY;
+			cmd.SRB_Status = 0;
+			return;
 		}
 		m_SptiCmd.sptd.DataBuffer = m_Buffer.GetBuffer();
 		if(cmd.SRB_Flags & SRB_DIR_OUT){
@@ -210,11 +219,16 @@ void CSptiDriver::FinalizeAsync(void)
 
 bool CSptiDriver::ExecuteCommandAsync(SRB_ExecSCSICmd &cmd)
 {
+	if(m_hDevice == INVALID_HANDLE_VALUE){
+		cmd.SRB_Status = 0;
+		return false;
+	}
 	WaitForSingleObject(m_hWaitEvent,INFINITE);
 	if(m_Status && m_SptiCmd.sptd.ScsiStatus == 0){
 		cmd.SRB_Status = SS_COMP;
 		memcpy(cmd.SenseArea,m_SptiCmd.ucSenseBuf,32);
 	} else {
+		cmd.SRB_Status = 0;
 		memcpy(cmd.SenseArea,m_SptiCmd.ucSenseBuf,32);
 		return false;
 	}
