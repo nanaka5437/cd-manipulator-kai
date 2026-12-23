@@ -229,6 +229,10 @@ DWORD CReadThread::BurstErrorScan(DWORD StartLBA, DWORD EndLBA, int TrackType,in
 			}
 		}
 	}
+	if(!RetFlag && lba >= EndLBA){
+		//   nothing readable was found : EndLBA itself belongs to the next area
+		lba = EndLBA - 1;
+	}
 	msf = lba;
 	cs.Format("%s:%02d:%02d.%02d(%d)",MSG(116),msf.Minute,msf.Second,msf.Frame,msf.GetByLBA());
 	m_LogWnd->AddMessage(LOG_NORMAL,cs);
