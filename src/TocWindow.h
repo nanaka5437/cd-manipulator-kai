@@ -35,6 +35,7 @@ public:
 	afx_msg void OnFileSavecsv();
 protected:
 	virtual BOOL OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext);
+	virtual void PostNcDestroy();
 public:
 	afx_msg void OnMove(int x, int y);
 	afx_msg void OnSize(UINT nType, int cx, int cy);

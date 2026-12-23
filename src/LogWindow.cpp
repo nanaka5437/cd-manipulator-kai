@@ -23,6 +23,12 @@ CLogWindow::~CLogWindow()
 {
 }
 
+void CLogWindow::PostNcDestroy()
+{
+	// Owned and deleted explicitly by CCDMDlg; suppress CFrameWnd::PostNcDestroy() delete this.
+	CWnd::PostNcDestroy();
+}
+
 
 BEGIN_MESSAGE_MAP(CLogWindow, CFrameWnd)
 	ON_WM_CREATE()
