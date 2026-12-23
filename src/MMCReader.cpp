@@ -53,7 +53,7 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 		BYTE track;
 		BYTE MaxTrack;
 		BYTE *TrackData;
-		MSFAddress EndOfDisk = 0;
+		MSFAddress EndOfDisk;
 		BYTE PrevType;
 
 		{
