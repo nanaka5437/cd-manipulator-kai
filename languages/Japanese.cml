@@ -579,3 +579,4 @@ CD-TEXTは存在しません。
 #Kai.MixedSelectRefCue=同じディスクの参照用CUEを選択
 #Kai.SourceReadFailed=元ファイルを読み取れないか、追加後にサイズが変わっています。
 #Kai.OutputIsSource=保存先が元ファイルと同じです。上書きを防ぐため、別の名前で保存してください。
+#Kai.OverwriteImage=次のファイルは既に存在します。上書きしますか？

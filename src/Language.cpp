@@ -13,7 +13,7 @@ const char* const KaiKeys[] = {
 	"Theme", "ThemeLight", "ThemeDark", "ThemeSystem",
 	"MixedMenu", "MixedTitle", "MixedRequireSpti", "MixedUseRefPrompt",
 	"MixedSelectPrevCue", "MixedSelectNewCue", "MixedSpecifyCue", "MixedSelectRefCue",
-	"SourceReadFailed", "OutputIsSource"
+	"SourceReadFailed", "OutputIsSource", "OverwriteImage"
 };
 static_assert(_countof(KaiKeys) == static_cast<int>(KaiText::Count), "Kai language keys must match KaiText");
 }
