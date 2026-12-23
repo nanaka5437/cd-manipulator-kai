@@ -97,7 +97,9 @@ DWORD CSubCodeGenerator::GenerateSub16(BYTE * Buffer)
 		m_3Counter++;
 		if(m_3Counter >= 3){
 			m_3Counter = 0;
-			m_TocCounter = (m_TocCounter+1) % m_TocCount;
+			if(m_TocCount > 0){
+				m_TocCounter = (m_TocCounter+1) % m_TocCount;
+			}
 		}
 	} else {
 		//   set CTR/ADR & TRACK & INDEX

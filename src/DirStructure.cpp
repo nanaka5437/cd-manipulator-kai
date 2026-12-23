@@ -11,6 +11,11 @@ CDirStructure::CDirStructure(void)
 	m_Next = NULL;
 	m_IsDirectory = false;
 	m_hTreeItem = NULL;
+	m_FileSize = 0;
+	m_No = 0;
+	m_LBA = 0;
+	m_ParentNo = 0;
+	memset(&m_TimeStamp,0,sizeof(m_TimeStamp));
 }
 
 CDirStructure::~CDirStructure(void)
@@ -270,7 +275,9 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			a.Format(MSG(148),OldName);
 			b.Format(MSG(149),p->m_ImageFileName);
 			cs.Format("%s\n%s\n%s",MSG(147),a,b);
-			ParentWnd->MessageBox(cs,theSetting.m_Lang.m_Str[5],MB_OK);
+			if(ParentWnd != NULL){
+				ParentWnd->MessageBox(cs,theSetting.m_Lang.m_Str[5],MB_OK);
+			}
 		}
 		p = p->GetNext();
 	}
@@ -279,22 +286,15 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 	while(p != NULL){
 		{
 			LPSTR q;
-			char Buffer[2048];
-
-			strcpy(Buffer,(LPCSTR)p->m_ImageFileNameShort);
-
-			q = Buffer + lstrlen(Buffer);
-			while(q > Buffer){
-				if(*q == '.'){
-					break;
-				}
-				q--;
+			CString shortName = p->m_ImageFileNameShort;
+			int dotPos = shortName.ReverseFind('.');
+			if(dotPos >= 0){
+				file = shortName.Left(dotPos);
+				ext = shortName.Mid(dotPos);
+			} else {
+				file = shortName;
+				ext.Empty();
 			}
-			if(*q != '.'){
-				q = Buffer + lstrlen(Buffer);
-			}
-			file = Buffer;
-			ext = q;
 		}
 		if(file.GetLength() > 12 || ext.GetLength() > 4){
 			int i;
@@ -531,7 +531,7 @@ void CDirStructure::TruncSJIS(LPSTR String)
 	while(*p != '\0'){
 		if(TruncFlag){
 			TruncFlag = false;
-		} else if((*p >= 0x80 && *p <= 0x9f) || (*p > 0xe0)){
+		} else if((*p >= 0x81 && *p <= 0x9f) || (*p >= 0xe0 && *p <= 0xfc)){
 			TruncFlag = true;
 		}
 		p++;

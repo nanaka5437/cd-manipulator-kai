@@ -226,12 +226,14 @@ int CSubcodeGeneratorMS::GetPrivateProfileHex(LPCSTR AppName , LPCSTR KeyName, i
 	}
 	while(*p != '\0'){
 		RetValue *= 16;
-		if(*p >= 'a' && *p <= 'z'){
+		if(*p >= 'a' && *p <= 'f'){
 			RetValue += *p - 'a' + 10;
-		} else if(*p >= 'A' && *p <= 'Z'){
+		} else if(*p >= 'A' && *p <= 'F'){
 			RetValue += *p - 'A' + 10;
 		} else if(*p >= '0' && *p <= '9'){
 			RetValue += *p - '0';
+		} else {
+			return Default;
 		}
 		p++;
 	}
@@ -431,7 +433,11 @@ BYTE * CSubcodeGeneratorMS::GenerateLeadIn(void)
 	BYTE *toc,*subQ;
 	memset(m_Sub96,0,96);
 
-	if(m_Toc3Counter >= 3){
+	if(m_TocCount == 0){
+		m_CurrentLBA++;
+		return m_Sub96;
+	}
+	if(m_Toc3Counter >= 3 && m_TocIntCount > 0){
 		toc = m_TocInt + m_TocIntPosCounter * 11;
 	} else {
 		toc = m_Toc + m_TocPosCounter * 11;

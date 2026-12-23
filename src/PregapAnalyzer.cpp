@@ -7,6 +7,9 @@
 
 CPregapAnalyzer::CPregapAnalyzer(void)
 {
+	m_CD = NULL;
+	m_Log = NULL;
+	m_AddressDelta = 0;
 	int i;
 	for(i=0;i<150;i++){
 		m_Existing[i] = false;
