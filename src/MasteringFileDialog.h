@@ -52,6 +52,7 @@ public:
 	afx_msg void OnEditDeletefolder();
 	afx_msg void OnEditAddfile();
 	afx_msg void OnBnClickedCreateIso();
+	bool ConfirmOverwrite(LPCSTR FileName);
 	afx_msg void OnBnClickedOk();
 	afx_msg void OnEditAddaudio();
 	afx_msg void OnEditDeletetrack();

@@ -254,6 +254,25 @@ void CMasteringFileDialog::OnTcnSelchangeTab(NMHDR *pNMHDR, LRESULT *pResult)
 	ChangeTab();
 }
 
+//   The file dialog asks only about the selected name, not about the other files to be written
+bool CMasteringFileDialog::ConfirmOverwrite(LPCSTR FileName)
+{
+	CString CuePath,ImgPath,Existing;
+
+	CCreateThread::GetOutputPaths(FileName,CuePath,ImgPath);
+	if(CuePath.CompareNoCase(FileName) != 0 && GetFileAttributes(CuePath) != INVALID_FILE_ATTRIBUTES){
+		Existing += "\n" + CuePath;
+	}
+	if(GetFileAttributes(ImgPath) != INVALID_FILE_ATTRIBUTES){
+		Existing += "\n" + ImgPath;
+	}
+	if(Existing.IsEmpty()){
+		return true;
+	}
+	return MessageBox(theSetting.m_Lang.Kai(KaiText::OverwriteImage) + "\n" + Existing,
+		WARNING_MSG,MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+}
+
 void CMasteringFileDialog::OnBnClickedCreateIso()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
@@ -267,7 +286,7 @@ void CMasteringFileDialog::OnBnClickedCreateIso()
 	}
 
 	SetWindowPos(&wndNoTopMost,0,0,0,0,SWP_NOMOVE | SWP_NOSIZE);
-	if(Dlg.DoModal() == IDOK){
+	if(Dlg.DoModal() == IDOK && ConfirmOverwrite(Dlg.GetPathName())){
 		CCreateProgressDialog CreateDlg;
 
 		CreateDlg.CreateIso(Dlg.GetPathName(),(LPCSTR)(*m_VolumeLabel),m_TrackList,&m_Dir,m_LogWnd);

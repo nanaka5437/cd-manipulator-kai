@@ -570,3 +570,4 @@ Reading sectors after the error block.
 #Kai.MixedSelectRefCue=Select reference CUE for the same disc
 #Kai.SourceReadFailed=Cannot read the source file, or its size changed after it was added.
 #Kai.OutputIsSource=The output would overwrite a source file. Please save under a different name.
+#Kai.OverwriteImage=The following files already exist. Overwrite them?

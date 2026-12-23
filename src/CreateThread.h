@@ -17,6 +17,8 @@ public:
 	void StopThread(void);
 	std::atomic<bool> m_StopFlag{false};
 	bool m_Success;
+	//   Files written for the selected name. Returns the offset of the file name.
+	static int GetOutputPaths(LPCSTR FileName,CString &CuePath,CString &ImgPath);
 protected:
 	HANDLE m_hThread;
 	DWORD m_ThreadID;

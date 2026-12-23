@@ -562,9 +562,9 @@ bool CCreateThread::CreateIso(void)
 	return true;
 }
 
-void CCreateThread::CreateFileName(void)
+int CCreateThread::GetOutputPaths(LPCSTR FileName,CString &CuePath,CString &ImgPath)
 {
-	CString base = m_FileName ? m_FileName : "";
+	CString base = FileName ? FileName : "";
 	int lastSlash = -1;
 	int lastDot = -1;
 	const BYTE *s = (const BYTE*)(LPCSTR)base;
@@ -586,12 +586,19 @@ void CCreateThread::CreateFileName(void)
 	}
 
 	//   create cue file name
-	m_CuePath.Format("%s.cue",(LPCSTR)base);
-	m_CueFileName = (LPCSTR)m_CuePath + (lastSlash >= 0 ? lastSlash + 1 : 0);
+	CuePath.Format("%s.cue",(LPCSTR)base);
 
 	//   create image file name
-	m_ImgPath.Format("%s.bin",(LPCSTR)base);
-	m_ImgFileName = (LPCSTR)m_ImgPath + (lastSlash >= 0 ? lastSlash + 1 : 0);
+	ImgPath.Format("%s.bin",(LPCSTR)base);
+	return lastSlash + 1;
+}
+
+void CCreateThread::CreateFileName(void)
+{
+	int pos = GetOutputPaths(m_FileName,m_CuePath,m_ImgPath);
+
+	m_CueFileName = (LPCSTR)m_CuePath + pos;
+	m_ImgFileName = (LPCSTR)m_ImgPath + pos;
 }
 
 bool CCreateThread::CreateCueSheet(CString &CueSheet)

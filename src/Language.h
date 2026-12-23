@@ -71,6 +71,7 @@ enum class KaiText
 	MixedSelectRefCue,
 	SourceReadFailed,
 	OutputIsSource,
+	OverwriteImage,
 	Count
 };
 
