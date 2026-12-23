@@ -6,6 +6,7 @@
 #include "MasteringPage1.h"
 #include "MasteringFileDialog.h"
 #include "Setting.h"
+#include <vector>
 
 
 // CMasteringPage1 ダイアログ
@@ -180,16 +181,16 @@ void CMasteringPage1::InsertWaveAudioTrack(void)
 	// TODO : ここにコマンド ハンドラ コードを追加します。
 	CFileDialog dlg(TRUE,NULL,NULL,OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_ALLOWMULTISELECT,
 		MSG(89));
-	char buf[2048];
+	//   one directory and up to 99 file names
+	std::vector<char> buf(64*1024);
 	char *p;
 	int id;
 
 	UpdateData(TRUE);
 
-	buf[0] = '\0';
 	p = dlg.m_ofn.lpstrFile;
-	dlg.m_ofn.lpstrFile = buf;
-	dlg.m_ofn.nMaxFile = 2048;
+	dlg.m_ofn.lpstrFile = buf.data();
+	dlg.m_ofn.nMaxFile = (DWORD)buf.size();
 
 	if(dlg.DoModal() == IDOK){
 		POSITION pos;
@@ -197,6 +198,10 @@ void CMasteringPage1::InsertWaveAudioTrack(void)
 		while(pos){
 			CString PathName;
 			CString cs;
+			if(m_TrackList.GetItemCount() >= 99){
+				MessageBox(MSG(87),WARNING_MSG);
+				break;
+			}
 			cs.Format("%d",m_TrackList.GetItemCount()+1);
 			PathName = dlg.GetNextPathName(pos);
 			id = m_TrackList.InsertItem(m_TrackList.GetItemCount(),(LPCSTR)cs);
@@ -229,6 +234,10 @@ void CMasteringPage1::OnDropFiles(HDROP hDropInfo)
 			int id;
 			CString trackNo;
 
+			if(m_TrackList.GetItemCount() >= 99){
+				MessageBox(MSG(87),WARNING_MSG);
+				break;
+			}
 			trackNo.Format("%d",m_TrackList.GetItemCount()+1);
 
 			id = m_TrackList.InsertItem(m_TrackList.GetItemCount(),(LPCSTR)trackNo);
