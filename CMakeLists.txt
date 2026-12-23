@@ -54,5 +54,7 @@ target_compile_options(CdManipulator PRIVATE
 target_link_libraries(CdManipulator PRIVATE htmlhelp winmm msimg32 darkmodelib)
 add_executable(MixedDiscTests tests/MixedDiscTests.cpp)
 target_include_directories(MixedDiscTests PRIVATE src)
+target_compile_options(MixedDiscTests PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:/source-charset:.932 /execution-charset:.932 /W3>)
 enable_testing()
 add_test(NAME mixed_disc COMMAND MixedDiscTests)

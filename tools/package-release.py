@@ -73,7 +73,10 @@ def package(args):
     if args.mame_source is not None:
         verify_hash(args.mame_source, MAME_ARCHIVES["source"])
     header = (ROOT / "src/CDMVersion.h").read_text(encoding="ascii")
-    version = re.search(r'^#define APP_VERSION "([^"]+)"$', header, re.MULTILINE).group(1)
+    match = re.search(r'^#define APP_VERSION "([^"]+)"$', header, re.MULTILINE)
+    if match is None:
+        raise ValueError("APP_VERSION macro not found in src/CDMVersion.h")
+    version = match.group(1)
     zip_name = f"CD-Manipulator-Kai-{version}-windows-x64.zip"
 
     args.out.mkdir(parents=True, exist_ok=True)
