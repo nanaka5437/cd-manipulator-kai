@@ -209,7 +209,7 @@ void CMasteringPage2::OnLvnEndlabeleditList(NMHDR *pNMHDR, LRESULT *pResult)
 	POSITION pos;
 	LPCSTR NewString;
 	CDirStructure *NowNode;
-	CDirStructure *p;
+	CDirStructure *p,*p2;
 	HTREEITEM ht;
 
 	ht = m_Tree.GetSelectedItem();
@@ -228,7 +228,8 @@ void CMasteringPage2::OnLvnEndlabeleditList(NMHDR *pNMHDR, LRESULT *pResult)
 	}
 
 	NowNode = p->SearchName(OldString);
-	if(NowNode != NULL){
+	p2 = p->SearchName(NewString);
+	if(NowNode != NULL && (p2 == NULL || p2 == NowNode)){
 		NowNode->m_ImageFileName = NewString;
 		NowNode->m_ImageFileNameShort = NewString;
 
@@ -293,7 +294,7 @@ bool CMasteringPage2::AddFile(LPCSTR FileName)
 
 		id = m_List.InsertItem(m_List.GetItemCount(),NewFile->m_ImageFileName,1);
 
-		m_List.SetItemText(id,1,"ファイル");
+		m_List.SetItemText(id,1,MSG(86));
 
 		cs.Format("%ld",NewFile->m_FileSize);
 		m_List.SetItemText(id,2,cs);
@@ -351,9 +352,10 @@ CDirStructure * CMasteringPage2::AddFolder(LPCSTR FolderName)
 		p->CalcShortName(m_MainDialog);
 
 		m_Tree.SetItemData(NewNode,(DWORD)NewFolder);
-		id = m_List.InsertItem(m_List.GetItemCount(),FolderName,0);
+		m_Tree.SetItemText(NewNode,NewFolder->m_ImageFileName);
+		id = m_List.InsertItem(m_List.GetItemCount(),NewFolder->m_ImageFileName,0);
 
-		m_List.SetItemText(id,1,"フォルダ");
+		m_List.SetItemText(id,1,MSG(85));
 
 		cs.Format("%04d/%02d/%02d %02d:%02d:%02d",
 			NewFolder->m_TimeStamp.wYear,NewFolder->m_TimeStamp.wMonth,NewFolder->m_TimeStamp.wDay,
@@ -382,18 +384,22 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 		HANDLE hFind;
 		BOOL flag;
 		WIN32_FIND_DATA data;
-		char olddir[1024];
 		CDirStructure *p;
+		CString base;
 
-		GetCurrentDirectory(1024,olddir);
-		SetCurrentDirectory(PathName);
-		hFind = FindFirstFile("*.*",&data);
+		//   a drive root has no name : put its contents into the current folder
+		base = PathName;
+		if(!(base.GetLength() == 3 && base[1] == ':' && base[2] == '\\')){
+			base += "\\";
+		}
+
+		//   fails when the folder is not accessible
+		hFind = FindFirstFile(base + "*.*",&data);
 		if(hFind == INVALID_HANDLE_VALUE){
-			SetCurrentDirectory(olddir);
 			return;
 		}
 
-		{
+		if(base.GetLength() > 3){
 			LPCSTR sp,bp;
 
 			sp = PathName;
@@ -413,7 +419,6 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 			p = AddFolder(sp);
 			if(p == NULL){
 				FindClose(hFind);
-				SetCurrentDirectory(olddir);
 				return;
 			}
 			m_Tree.Select(p->m_hTreeItem,TVGN_CARET);
@@ -421,24 +426,13 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 
 		flag = TRUE;
 		while(flag){
-			if(data.cFileName[0] != '.'){
-				DWORD dirLen = GetCurrentDirectory(0,NULL);
-				if(dirLen > 0){
-					CString curDir;
-					LPSTR dirBuf = curDir.GetBuffer(dirLen);
-					DWORD copied = GetCurrentDirectory(dirLen,dirBuf);
-					curDir.ReleaseBuffer(copied);
-					if(copied > 0){
-						CString fullname = curDir + "\\" + data.cFileName;
-						AddFileRec(fullname);
-					}
-				}
+			if(strcmp(data.cFileName,".") != 0 && strcmp(data.cFileName,"..") != 0){
+				AddFileRec(base + data.cFileName);
 			}
 			flag = FindNextFile(hFind,&data);
 		}
 
 		FindClose(hFind);
-		SetCurrentDirectory(olddir);
 		m_Tree.Select(ht,TVGN_CARET);
 
 	} else {
