@@ -107,6 +107,9 @@ void CSubQThread::AnalyzeSubQ(void)
 	m_PrevIdx = 0;
 	TestDescribeMode();
 	Toc = m_CD->GetTOC();
+	if(Toc->m_LastTrack <= 0 || Toc->m_LastTrack > 99){
+		return;
+	}
 	StartLBA = 150;
 	SessionNo = Toc->m_Track[0].m_Session;
 
@@ -114,10 +117,10 @@ void CSubQThread::AnalyzeSubQ(void)
 		if(m_StopFlag){
 			break;
 		}
-		if(Toc->m_Track[Track].m_Session == SessionNo && Track < Toc->m_LastTrack){
+		if(Track < Toc->m_LastTrack && Toc->m_Track[Track].m_Session == SessionNo){
 			EndLBA = Toc->m_Track[Track].m_EndMSF.GetByLBA();
 		}
-		if(Toc->m_Track[Track].m_Session != SessionNo || Track == Toc->m_LastTrack){
+		if(Track == Toc->m_LastTrack || Toc->m_Track[Track].m_Session != SessionNo){
 			CString cs;
 			bool RetFlag;
 			MSFAddress start,end;
@@ -438,7 +441,7 @@ void CSubQThread::EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE 
 	m_PrevIdx = Idx;
 
 	cs.Format("Track %02d(%s) Index %02d %02d:%02d.%02d",
-			Track,TrackT[TrackType],Idx,Minute,Second,Frame);
+			Track,(TrackType == TRACKTYPE_AUDIO) ? TrackT[0] : TrackT[1],Idx,Minute,Second,Frame);
 	m_LogWnd->AddMessage(LOG_INFO,cs);
 
 	if(Idx == 1){		//   set track position

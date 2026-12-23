@@ -64,7 +64,9 @@ DWORD CReadThread::ReadDiscSS(void)
 			for(i = 0;i<Toc->m_LastTrack;i++){
 				if(Toc->m_Track[i].m_Session > 1){
 					Toc->m_LastTrack = i;
-					Toc->m_Track[i].m_MSF = Toc->m_Track[i-1].m_EndMSF;
+					if(i > 0){
+						Toc->m_Track[i].m_MSF = Toc->m_Track[i-1].m_EndMSF;
+					}
 					break;
 				}
 			}
