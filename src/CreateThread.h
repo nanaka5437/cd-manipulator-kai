@@ -31,6 +31,5 @@ public:
 	DWORD ThreadFunction(void);
 	LPCSTR m_VolumeLabel;
 	bool CreateCueSheet(CString &CueSheet);
-	bool SkipAudioHeader(HANDLE hFile);
 	void ReportSourceReadError(LPCSTR FileName);
 };

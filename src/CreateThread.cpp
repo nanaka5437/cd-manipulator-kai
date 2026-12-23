@@ -3,6 +3,7 @@
 #include "CreateProgressDialog.h"
 #include "CDType.h"
 #include "Setting.h"
+#include "WaveFile.h"
 #include "CheckSector.h"
 
 //   Thread function for CReadThread
@@ -356,6 +357,7 @@ bool CCreateThread::CreateIso(void)
 		} else {			//   audio track
 			//   AUDIO   ---------------------------------------------------
 			HANDLE hFileRead;
+			DWORD DataSize;
 			CString FileName;
 
 			cs.Format(MSG(66),i+1);
@@ -387,17 +389,18 @@ bool CCreateThread::CreateIso(void)
 
 			FileName = m_TrackList->GetItemText(i,2);
 			hFileRead = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-			if(SkipAudioHeader(hFileRead)){
+			if(OpenWaveData(hFileRead,DataSize)){
 				while(1){
 					if(m_StopFlag){
 						break;
 					}
-					if(!ReadFile(hFileRead,Buffer,2352,&read,NULL)){
+					if(!ReadFile(hFileRead,Buffer,(DataSize < 2352) ? DataSize : 2352,&read,NULL)){
 						ReportSourceReadError(FileName);
 						CloseHandle(hFileRead);
 						CloseHandle(hFile);
 						return false;
 					}
+					DataSize -= read;
 					if(read == 2352){
 						WriteFile(hFile,Buffer,2352,&wrote,NULL);
 						if(wrote != 2352){
@@ -580,6 +583,7 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 			PrevTrackType = TrackType;
 		} else {			//   audio track
 			HANDLE hFile;
+			DWORD size;
 			CString FileName;
 
 			cs.Format("  TRACK %02d AUDIO\n",i+1);
@@ -597,11 +601,7 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 
 			FileName = m_TrackList->GetItemText(i,2);
 			hFile = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-			if(SkipAudioHeader(hFile)){
-				DWORD np,ep,size;
-				np = SetFilePointer(hFile,0,NULL,FILE_CURRENT);
-				ep = SetFilePointer(hFile,0,NULL,FILE_END);
-				size = ep - np;
+			if(OpenWaveData(hFile,size)){
 
 				lba += size / 2352;
 				if(size % 2352){
@@ -620,46 +620,5 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 		}
 	}
 	m_TotalFrames = lba;
-	return true;
-}
-
-struct t_chunk{
-	DWORD	chunk_id;
-	DWORD	chunk_size;
-};
-
-bool CCreateThread::SkipAudioHeader(HANDLE hFile)
-{
-	if(hFile == INVALID_HANDLE_VALUE){
-		return false;
-	}
-
-	struct t_chunk ch;
-	DWORD read;
-	DWORD format;
-
-	read = 0;
-	if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch) || ch.chunk_id != 'FFIR'){
-		return false;
-	}
-	read = 0;
-	if(!ReadFile(hFile,&format,sizeof(format),&read,NULL) || read != sizeof(format) || format != 'EVAW'){
-		return false;
-	}
-
-	while(1){
-		read = 0;
-		if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch)){
-			return false;
-		}
-		if(ch.chunk_id == 'atad'){
-			break;
-		}
-		DWORD skip = ch.chunk_size + (ch.chunk_size & 1);
-		if(SetFilePointer(hFile,skip,NULL,FILE_CURRENT) == INVALID_SET_FILE_POINTER){
-			return false;
-		}
-	}
-
 	return true;
 }
