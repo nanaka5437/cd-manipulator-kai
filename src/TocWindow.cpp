@@ -405,7 +405,7 @@ void CTocWindow::OnFileSavecue()
 		MSFAddress PrevAddr,Tmp;
 		DWORD HeadLBA;
 		int track;
-		char fn[256];
+		CString fn;
 
 		fp = fopen(dlg.GetPathName(),"w");
 		if(fp == NULL){
@@ -415,13 +415,16 @@ void CTocWindow::OnFileSavecue()
 			return;
 		}
 
-		lstrcpy(fn,dlg.GetFileName());
-		fn[lstrlen(fn) - dlg.GetFileExt().GetLength()] = '\0';
+		fn = dlg.GetFileName();
+		int extLen = dlg.GetFileExt().GetLength();
+		if(extLen > 0 && extLen <= fn.GetLength()){
+			fn = fn.Left(fn.GetLength() - extLen);
+		}
 
 		Toc = m_CD->GetTOC();
 		PrevAddr = 150;
 		HeadLBA = 150;
-		fprintf(fp,"FILE \"%sbin\" BINARY\n",fn);
+		fprintf(fp,"FILE \"%sbin\" BINARY\n",(LPCSTR)fn);
 
 		for(track = 0;track < Toc->m_LastTrack;track++){
 			if(Toc->m_Track[track].m_TrackType == TRACKTYPE_AUDIO){
@@ -464,12 +467,11 @@ void CTocWindow::SetLanguage(void)
 	if(m_View.GetHeaderCtrl() != NULL){
 		HDITEM hi;
 		int i;
-		char Buffer[100];
 
 		for(i=0;i<8;i++){
+			CString text = STR(i+1);
 			hi.mask = HDI_TEXT;
-			lstrcpy(Buffer,STR(i+1));
-			hi.pszText = Buffer;
+			hi.pszText = const_cast<LPSTR>((LPCSTR)text);
 			m_View.GetHeaderCtrl()->SetItem(i,&hi);
 		}
 	}

@@ -221,25 +221,26 @@ void CMasteringPage1::OnDropFiles(HDROP hDropInfo)
 	UpdateData(TRUE);
 	max = DragQueryFile(hDropInfo,0xffffffff,NULL,0);
 	for(i=0;i<max;i++){
-		DragQueryFile(hDropInfo,i,buf,2048);
+		UINT copied = DragQueryFile(hDropInfo,i,buf,sizeof(buf));
+		if(copied == 0 || copied >= sizeof(buf)) continue;
 		cs = buf;
-		lstrcpy(buf,cs.MakeLower());
-		if(lstrcmpi(buf+lstrlen(buf)-4,".wav") == 0){
+		CString ext = cs.Right(4);
+		if(ext.CompareNoCase(".wav") == 0){
 			int id;
-			CString cs;
+			CString trackNo;
 
-			cs.Format("%d",m_TrackList.GetItemCount()+1);
+			trackNo.Format("%d",m_TrackList.GetItemCount()+1);
 
-			id = m_TrackList.InsertItem(m_TrackList.GetItemCount(),(LPCSTR)cs);
+			id = m_TrackList.InsertItem(m_TrackList.GetItemCount(),(LPCSTR)trackNo);
 			m_TrackList.SetItemText(id,1,"Audio");
-			m_TrackList.SetItemText(id,2,buf);
+			m_TrackList.SetItemText(id,2,cs);
 			m_TrackList.SetItemData(id,1);
-		} else if(lstrcmpi(buf+lstrlen(buf)-4,".iso") == 0){
-			InsertIsoTrack(buf);
-		} else if(lstrcmpi(buf+lstrlen(buf)-4,".bin") == 0){
-			InsertIsoTrack(buf);
-		} else if(lstrcmpi(buf+lstrlen(buf)-4,".img") == 0){
-			InsertIsoTrack(buf);
+		} else if(ext.CompareNoCase(".iso") == 0){
+			InsertIsoTrack(cs);
+		} else if(ext.CompareNoCase(".bin") == 0){
+			InsertIsoTrack(cs);
+		} else if(ext.CompareNoCase(".img") == 0){
+			InsertIsoTrack(cs);
 		}
 	}
 

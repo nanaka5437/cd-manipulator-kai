@@ -65,19 +65,33 @@ void CReadTrackDialog::OnBnClickedBrows()
 	UpdateData(TRUE);
 
 	if(dlg.DoModal() == IDOK){
-		char Buffer[512];
-		LPSTR p;
+		CString basePath = dlg.GetPathName();
 		CString cs;
 		int i;
 
 		while(m_FileList.DeleteString(0) != LB_ERR);
 
-		lstrcpy(Buffer,dlg.GetPathName());
-		p = Buffer + lstrlen(Buffer);
-		while(p > Buffer && *p != '.')	p--;
-		if(*p == '.')	*p = '\0';
+		int lastSlash = -1;
+		int lastDot = -1;
+		const BYTE *s = (const BYTE*)(LPCSTR)basePath;
+		for(i = 0; s[i] != '\0'; ){
+			if((s[i] >= 0x81 && s[i] <= 0x9f) || (s[i] >= 0xe0 && s[i] <= 0xfc)){
+				if(s[i+1] == '\0') break;
+				i += 2;
+				continue;
+			}
+			if(s[i] == '\\' || s[i] == '/'){
+				lastSlash = i;
+			} else if(s[i] == '.'){
+				lastDot = i;
+			}
+			i++;
+		}
+		if(lastDot > lastSlash){
+			basePath = basePath.Left(lastDot);
+		}
 
-		m_ImageName.Format("%s_",Buffer);
+		m_ImageName.Format("%s_",(LPCSTR)basePath);
 
 		for(i=0;i<m_Toc->m_LastTrack;i++){
 			if(m_Toc->m_Track[i].m_SelectFlag){

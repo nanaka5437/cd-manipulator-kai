@@ -24,12 +24,21 @@ CSetting::CSetting(void)
 		char Buffer[MAX_PATH * 4];
 		DWORD len = GetModuleFileNameA(NULL, Buffer, sizeof(Buffer));
 		if(len > 0 && len < sizeof(Buffer)){
-			char *p = Buffer + len;
-			while(p > Buffer && *p != '\\'){
-				p--;
+			char *lastSlash = NULL;
+			for(char *p = Buffer; *p != '\0'; ){
+				BYTE ch = *(const BYTE*)p;
+				if((ch >= 0x81 && ch <= 0x9f) || (ch >= 0xe0 && ch <= 0xfc)){
+					if(p[1] == '\0') break;
+					p += 2;
+					continue;
+				}
+				if(*p == '\\'){
+					lastSlash = p;
+				}
+				p++;
 			}
-			if(*p == '\\'){
-				p[1] = '\0';
+			if(lastSlash != NULL){
+				lastSlash[1] = '\0';
 			} else {
 				lstrcpy(Buffer, ".\\");
 			}
