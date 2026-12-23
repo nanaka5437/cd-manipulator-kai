@@ -11,8 +11,11 @@ protected:
 	HANDLE m_hSubFile;
 	DWORD m_SubPos;
 	DWORD m_ImgPos;
+	bool m_WriteError;
 public:
 	void Close(void);
+	//   true : some data could not be written since the last Open
+	bool HasWriteError(void) const { return m_WriteError; }
 	void Write(BYTE * Buffer);
 //	void Write(BYTE * Buffer);
 protected:

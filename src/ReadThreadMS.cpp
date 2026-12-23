@@ -49,7 +49,14 @@ DWORD CReadThread::ReadDiscMS(void)
 			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			return 0;
 		}
-		m_ImageFile.OpenSub(m_SubPath);
+		if(!m_ImageFile.OpenSub(m_SubPath)){
+			CString cs;
+
+			cs.Format(MSG(100),m_SubPath);
+			m_LogWnd->AddMessage(LOG_ERROR,cs);
+			m_ImageFile.Close();
+			return 0;
+		}
 	}
 
 	//   detect reading method
@@ -153,6 +160,7 @@ DWORD CReadThread::ReadDiscMS(void)
 			}
 			if(!ReadSession(Start,End,Session+1,LeadInMode[Session],ISRC,ReadingMethod)){
 				m_ImageFile.Close();
+				CheckImageWritten(m_ImgPath);
 				return 0;
 			}
 		}
@@ -161,11 +169,15 @@ DWORD CReadThread::ReadDiscMS(void)
 
 	if(Toc->m_Track[Toc->m_LastTrack -1].m_Session == 1){
 		if(!theSetting.m_TestReadMode){
-			CreateCueSheet();
+			if(!CreateCueSheet()){
+				return 0;
+			}
 		}
 	}
 	if(!theSetting.m_TestReadMode){
-		CreateCCD(LeadInMode,ISRC);
+		if(!CreateCCD(LeadInMode,ISRC)){
+			return 0;
+		}
 	}
 	if(m_StopFlag) return 0;
 
@@ -517,6 +529,9 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 				m_ErrorCount += lba - ErrorStart;
 				BurstErrorCount = 0;
 			}
+			if(m_ImageFile.HasWriteError()){
+				return false;	//   reported by the caller
+			}
 		} else {
 			//   reading is failure
 			DWORD ErrorCode;
@@ -774,14 +789,16 @@ void CReadThread::WriteCCDInt(LPCSTR Topic,LPCSTR Key,int Value)
 	CString cs;
 	cs.Format("%d",Value);
 
-	WritePrivateProfileString(Topic,Key,(LPCSTR)cs,m_CCDPath);
+	WriteCCDStr(Topic,Key,(LPCSTR)cs);
 }
 void CReadThread::WriteCCDStr(LPCSTR Topic,LPCSTR Key,LPCSTR Value)
 {
-	WritePrivateProfileString(Topic,Key,Value,m_CCDPath);
+	if(!WritePrivateProfileString(Topic,Key,Value,m_CCDPath)){
+		m_CCDWriteError = true;
+	}
 }
 
-void CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
+bool CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
 {
 	TableOfContents *Toc;
 	BYTE Session;
@@ -797,6 +814,12 @@ void CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
 	Toc = m_CD->GetTOC();
 	SessionNo = Toc->m_Track[Toc->m_LastTrack -1].m_Session;
 	EntryCount = (Toc->m_RawTOC[0] * 0x100 | Toc->m_RawTOC[1]) / 11;
+
+	//   entries of an overwritten file must not remain in the new one
+	m_CCDWriteError = false;
+	if(!DeleteFile(m_CCDPath) && GetLastError() != ERROR_FILE_NOT_FOUND){
+		m_CCDWriteError = true;
+	}
 
 	if(m_CCDPath.Right(4).MakeLower() == ".ccd"){
 		WriteCCDInt("CloneCD","Version",3);
@@ -932,9 +955,19 @@ void CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
 		WriteCCDInt(cs,"INDEX 1",Toc->m_Track[Track].m_MSF.GetByLBA() - SessionStart);
 	}
 
+	if(m_CCDWriteError){
+		CReadProgressDialog *Dlg = (CReadProgressDialog*)m_ParentWnd;
+
+		cs.Format(MSG(64),m_CCDPath);
+		m_LogWnd->AddMessage(LOG_ERROR,cs);
+		Dlg->m_Message = cs;
+		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		return false;
+	}
 	{
 		CString cs;
 		cs.Format(MSG(107),m_CCDPath);
 		m_LogWnd->AddMessage(LOG_NORMAL,cs);
 	}
+	return true;
 }
