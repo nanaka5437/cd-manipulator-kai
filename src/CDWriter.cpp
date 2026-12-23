@@ -124,10 +124,12 @@ bool CCDWriter::StartWriting(bool ModeMS)
 		if(m_WritingMode == WRITEMODE_2048){
 			BYTE Buffer[36];
 			if(!m_MMCWriter.ReadTrackInfo(Buffer)){
+				m_MMCWriter.PreventMediaRemoval(0);
 				m_ErrorMessage = "Failed to read track info.";
 				return false;
 			}
 			if(!m_MMCWriter.SetCueSheet(m_CueSheetParser.GetMMCCueSheet(),m_CueSheetParser.GetEntryCount())){
+				m_MMCWriter.PreventMediaRemoval(0);
 				m_ErrorMessage = "Failed to set cue sheet.";
 				return false;
 			}

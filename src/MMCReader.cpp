@@ -3,6 +3,9 @@
 
 CMMCReader::CMMCReader(void)
 : m_SRB_Status(0)
+, m_SK(0)
+, m_ASC(0)
+, m_ASCQ(0)
 {
 	m_Aspi = NULL;
 	m_ReadSubQMethod = 0;
@@ -50,7 +53,7 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 		BYTE track;
 		BYTE MaxTrack;
 		BYTE *TrackData;
-		MSFAddress EndOfDisk;
+		MSFAddress EndOfDisk = 0;
 		BYTE PrevType;
 
 		{
@@ -308,6 +311,10 @@ bool CMMCReader::ReadCDRaw(MSFAddress Address, LPSTR Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
+	m_SK = cmd.SenseArea[2] & 0x0f;
+	m_ASC = cmd.SenseArea[12];
+	m_ASCQ = cmd.SenseArea[13];
 	return false;
 }
 
@@ -568,8 +575,9 @@ bool CMMCReader::SetErrorCorrectMode(bool CorrectFlag)
 
 		DataPoint = m_Aspi->ModeSense(Buffer,256,0x02,0x01);
 		BufLen = ((Buffer[0] << 8) + Buffer[1]) + 2;
+		if(BufLen > 256) BufLen = 256;
 
-		if(DataPoint){
+		if(DataPoint && DataPoint + 2 < BufLen){
 			if(DataPoint == 8){
 				BYTE WriteData[256];
 				BYTE PageLen;
@@ -608,8 +616,9 @@ bool CMMCReader::SetErrorCorrectMode(bool CorrectFlag)
 
 		DataPoint = m_Aspi->ModeSense(Buffer,256,0x00,0x01);
 		BufLen = ((Buffer[0] << 8) + Buffer[1]) + 2;
+		if(BufLen > 256) BufLen = 256;
 
-		if(DataPoint){
+		if(DataPoint && DataPoint + 3 < BufLen){
 			if(DataPoint == 8){
 				BYTE WriteData[256];
 				BYTE PageLen;

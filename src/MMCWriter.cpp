@@ -42,6 +42,9 @@ bool CMMCWriter::CheckDisc(void)
 	BYTE *Buffer;
 	SRB_ExecSCSICmd cmd;
 	Buffer = PBuffer.CreateBuffer(256);
+	if(Buffer == NULL){
+		return false;
+	}
 
 	memset(&cmd,0,sizeof(cmd));
 
@@ -50,8 +53,8 @@ bool CMMCWriter::CheckDisc(void)
 	cmd.SRB_CDBLen = 10;
 	cmd.SRB_Flags      = SRB_DIR_IN;
 	cmd.CDBByte[ 0] = 0x51;		//   READ DISC INFORMATION
-	cmd.CDBByte[ 7] = (BYTE)(255 >> 8);
-	cmd.CDBByte[ 8] = (BYTE)(255 & 0xff);
+	cmd.CDBByte[ 7] = (BYTE)(256 >> 8);
+	cmd.CDBByte[ 8] = (BYTE)(256 & 0xff);
 
 	m_Aspi->ExecuteCommand(cmd);
 
@@ -101,7 +104,7 @@ bool CMMCWriter::SetWriteParam(int WriteMode, bool BurnProof, bool TestMode, int
 	Buffer = PGB(B);
 
 	DataPoint = m_Aspi->ModeSense(Buffer,256,1,5);	//   get default setting
-	if(DataPoint == 0){
+	if(DataPoint == 0 || DataPoint + 3 > 256){
 		return false;
 	}
 	mp = Buffer + DataPoint;
@@ -110,14 +113,17 @@ bool CMMCWriter::SetWriteParam(int WriteMode, bool BurnProof, bool TestMode, int
 	}
 
 	DataPoint = m_Aspi->ModeSense(Buffer,256,2,5);	//   get default setting
-	if(DataPoint == 0){
+	if(DataPoint == 0 || DataPoint + 5 > 256){
 		return false;
 	}
 
 	mp = Buffer + DataPoint;
 	PageLen = mp[1] + 2;
+	if(PageLen < 5 || DataPoint + PageLen > 256){
+		return false;
+	}
 
-	memset(mp+2,0,0x36);
+	memset(mp+2,0,PageLen - 2);
 
 	if(TestMode){
 		mp[2] |= 0x10;	//   set test mode
@@ -664,7 +670,9 @@ bool CMMCWriter::ReadTrackInfo(BYTE * Buffer)
 	SRB_ExecSCSICmd cmd;
 	CPBBuffer PBuffer;
 
-	PBuffer.CreateBuffer(36);
+	if(PBuffer.CreateBuffer(36) == NULL){
+		return false;
+	}
 
 	memset(&cmd,0,sizeof(cmd));
 
@@ -676,7 +684,7 @@ bool CMMCWriter::ReadTrackInfo(BYTE * Buffer)
 
 	cmd.CDBByte[ 1] = 0x01;
 	cmd.CDBByte[ 5] = 0xff;
-	cmd.CDBByte[ 8] = 0x1c;
+	cmd.CDBByte[ 8] = 36;
 
 	m_Aspi->ExecuteCommand(cmd);
 	if(cmd.SRB_Status == SS_COMP){

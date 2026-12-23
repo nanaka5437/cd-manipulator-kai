@@ -16,6 +16,9 @@ CPBBuffer::~CPBBuffer(void)
 BYTE * CPBBuffer::CreateBuffer(DWORD BufferSize)
 {
 	DeleteBuffer();
+	if(BufferSize > MAXDWORD - 0x0f){
+		return NULL;
+	}
 	m_Buffer = (BYTE*)malloc(BufferSize + 0x0f);
 	if(m_Buffer == NULL){
 		m_PBuffer = NULL;
