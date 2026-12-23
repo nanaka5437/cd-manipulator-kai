@@ -46,7 +46,7 @@ bool WriteUtf8Cue(const CStringW& from,const CStringW& to,const std::string& rep
 }
 
 bool RunChdman(const CStringW& executable,CStringW command,const CStringW& directory,
-               const bool& stopped,HANDLE log=INVALID_HANDLE_VALUE)
+               const std::atomic<bool>& stopped,HANDLE log=INVALID_HANDLE_VALUE)
 {
     if (stopped) return false;
     STARTUPINFOW startup{};
@@ -89,7 +89,7 @@ bool RunChdman(const CStringW& executable,CStringW command,const CStringW& direc
 }
 
 bool VerifyChd(const CStringW& executable,const CStringW& directory,const TempFile& image,
-               const bool& stopped)
+               const std::atomic<bool>& stopped)
 {
     TempFile report;
     if (!report.Create(directory)) return false;
@@ -111,7 +111,7 @@ bool VerifyChd(const CStringW& executable,const CStringW& directory,const TempFi
 }
 
 ChdResult ConvertCue(const CStringW& executable, const CStringW& cue, const CStringW& output,
-                     const std::string& replacement,bool verify,const bool& stopped)
+                     const std::string& replacement,bool verify,const std::atomic<bool>& stopped)
 {
     if (stopped) return ChdResult::Cancelled;
     if (GetFileAttributesW(output)!=INVALID_FILE_ATTRIBUTES) return ChdResult::Skipped;

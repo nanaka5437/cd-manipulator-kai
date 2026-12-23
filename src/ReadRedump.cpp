@@ -202,7 +202,7 @@ std::set<int> audioOffsets(std::ifstream& image,const Sha1& sha,const DbTrack& t
 }
 
 bool confirmOffset(std::ifstream& image,const Sha1& sha,const std::vector<DbTrack>& tracks,
-                   const bool& stopped,int& offset)
+                   const std::atomic<bool>& stopped,int& offset)
 {
     std::vector<int> anchors;
     for (int i=2;i+1<int(tracks.size());++i) anchors.push_back(i);

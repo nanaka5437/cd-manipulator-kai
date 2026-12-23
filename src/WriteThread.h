@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include "logwindow.h"
 #include "cdwriter.h"
 #include "DirStructure.h"
@@ -23,7 +24,7 @@ protected:
 	DWORD m_ThreadID;
 	bool m_ModeMS;
 public:
-	bool m_StopFlag;
+	std::atomic<bool> m_StopFlag{false};
 	void StartThread(void);
 	void StopThread(void);
 	DWORD ThreadFunction(void);

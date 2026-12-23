@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 
 #include "LogWindow.h"
 #include "CDController.h"
@@ -21,7 +22,7 @@ protected:
 	bool AnalyzeMethod2(DWORD StartLBA, DWORD EndLBA, BYTE SessionNo);
 	void EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE Frame, BYTE TrackType, BYTE CtlAdr, BYTE SessionNo);
 public:
-	bool m_StopFlag;
+	std::atomic<bool> m_StopFlag{false};
 	void StartThread(void);
 	void StopThread(void);
 	CLogWindow *m_LogWnd;
