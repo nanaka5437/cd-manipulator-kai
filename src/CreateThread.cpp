@@ -115,8 +115,15 @@ bool CCreateThread::CreateIso(void)
 			return false;
 		} else {
 			fprintf(fp,"FILE \"%s\" BINARY\n",m_ImgFileName);
-			fprintf(fp,"%s",CueSheet);
-			fclose(fp);
+			fprintf(fp,"%s",(LPCSTR)CueSheet);
+			int writeErr = ferror(fp);
+			if(fclose(fp) != 0 || writeErr != 0){
+				cs.Format(MSG(64),m_CuePath);
+				m_LogWnd->AddMessage(LOG_ERROR,cs);
+				Dlg->m_Message = cs;
+				PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+				return false;
+			}
 		}
 	} else {
 		m_LogWnd->AddMessage(LOG_ERROR,MSG(49));
@@ -143,7 +150,7 @@ bool CCreateThread::CreateIso(void)
 	}
 
 	//            Lead-In                    Pre-Gap   Main Data       Lead-Out
-	TotalFrames = m_TotalFrames;
+	TotalFrames = (m_TotalFrames > 0) ? m_TotalFrames : 1;
 	CurrentFrames = 0;
 	Percent = 0;
 
@@ -161,7 +168,7 @@ bool CCreateThread::CreateIso(void)
 			m_LogWnd->AddMessage(LOG_INFO,MSG(65));
 			Dlg->m_Message = MSG(65);
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
-			tt = m_TrackList->GetItemText(0,1);
+			tt = m_TrackList->GetItemText(i,1);
 			if(tt == "Mastering"){
 				while(iso.GetHeaderFrame(Buffer)){
 					if(m_StopFlag){
@@ -410,6 +417,7 @@ bool CCreateThread::CreateIso(void)
 				CloseHandle(hFile);
 				return false;
 			}
+			CurrentFrames++;
 			if(Percent < ((CurrentFrames * 100) / TotalFrames)){
 				Percent = ((CurrentFrames * 100) / TotalFrames);
 				Dlg->m_Progress.SetPos(Percent);
@@ -488,7 +496,7 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 		TrackType = m_TrackList->GetItemData(i);
 		if(TrackType == 0){	//   data track
 			CString tt;
-			tt = m_TrackList->GetItemText(0,1);
+			tt = m_TrackList->GetItemText(i,1);
 			if(i != 0){
 				m_LogWnd->AddMessage(LOG_ERROR,MSG(53));
 				return false;
@@ -594,12 +602,12 @@ bool CCreateThread::SkipAudioHeader(HANDLE hFile)
 	DWORD read;
 	DWORD format;
 
-	ReadFile(hFile,&ch,sizeof(ch),&read,NULL);
-	if(ch.chunk_id != 'FFIR'){
+	read = 0;
+	if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch) || ch.chunk_id != 'FFIR'){
 		return false;
 	}
-	ReadFile(hFile,&format,sizeof(format),&read,NULL);
-	if(format != 'EVAW'){
+	read = 0;
+	if(!ReadFile(hFile,&format,sizeof(format),&read,NULL) || read != sizeof(format) || format != 'EVAW'){
 		return false;
 	}
 

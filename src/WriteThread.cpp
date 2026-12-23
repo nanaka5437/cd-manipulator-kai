@@ -338,7 +338,8 @@ DWORD CWriteThread::WriteImageSubMS(void)
 	DWORD Percent;
 	bool Scramble;
 	int TrackNo;
-	DWORD size;
+	DWORD remainingFrames;
+	DWORD leadOutEndLba;
 
 	ret = 1;
 	hImg = CreateFile(m_SubMS.m_ImgFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
@@ -348,7 +349,7 @@ DWORD CWriteThread::WriteImageSubMS(void)
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 		return 0;
 	}
-	size = GetFileSize(hImg,NULL) / 2352;
+	remainingFrames = GetFileSize(hImg,NULL) / 2352;
 	hSub = CreateFile(m_SubMS.m_SubFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 	if(hSub == INVALID_HANDLE_VALUE){
 		Dlg->m_Message = MSG(43);
@@ -492,16 +493,22 @@ DWORD CWriteThread::WriteImageSubMS(void)
 					break;
 				}
 			} else {
-				if(size == 0){
+				if(remainingFrames == 0){
 					break;
 				}
-				size--;
+				remainingFrames--;
 			}
 			if(ret == 0 || m_StopFlag){
 				break;
 			}
-			ReadFile(hSub,SubBuffer,96,&read,NULL);
-			ReadFile(hImg,Buffer,2352,&read,NULL);
+			if(!ReadFile(hSub,SubBuffer,96,&read,NULL) || read != 96 ||
+			   !ReadFile(hImg,Buffer,2352,&read,NULL) || read != 2352){
+				Dlg->m_Message = MSG(44);
+				m_LogWnd->AddMessage(LOG_ERROR,MSG(44));
+				PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+				ret = 0;
+				break;
+			}
 			if(m_CD->GetWritingMode() != WRITEMODE_RAW_16){
 				m_SubMS.EncodeSub96(Buffer+2352,SubBuffer);
 			} else {
@@ -551,12 +558,12 @@ DWORD CWriteThread::WriteImageSubMS(void)
 		}
 		m_SubMS.ResetGenerator(m_SubMS.m_LeadOutLBA[session],SUBTYPE_LEADOUT,session);
 		if(!m_SubMS.m_AbnormalImageSize){
-			size = m_SubMS.m_LeadInLBA[session+1];
+			leadOutEndLba = m_SubMS.m_LeadInLBA[session+1];
 		} else {
-			size = lba + 90*75;
+			leadOutEndLba = lba + 90*75;
 		}
 		for(;;lba++){
-			if(lba >= size){
+			if(lba >= leadOutEndLba){
 				break;
 			}
 			if(ret == 0 || m_StopFlag){
@@ -974,7 +981,7 @@ DWORD CWriteThread::MasteringSub(void)
 			//   DATA   ---------------------------------------------------
 			CString tt;
 			m_LogWnd->AddMessage(LOG_INFO,MSG(51));
-			tt = m_List->GetItemText(0,1);
+			tt = m_List->GetItemText(i,1);
 			if(tt == "Mastering"){
 				while(iso.GetHeaderFrame(Buffer)){
 					if(m_StopFlag){
@@ -1242,7 +1249,7 @@ bool CWriteThread::CreateCueSheet(CString &CueSheet)
 		TrackType = m_List->GetItemData(i);
 		if(TrackType == 0){	//   data track
 			CString tt;
-			tt = m_List->GetItemText(0,1);
+			tt = m_List->GetItemText(i,1);
 			if(i != 0){
 				m_LogWnd->AddMessage(LOG_ERROR,MSG(53));
 				return false;
@@ -1320,7 +1327,9 @@ bool CWriteThread::CreateCueSheet(CString &CueSheet)
 			} else {
 				cs.Format(MSG(54),i+1);
 				m_LogWnd->AddMessage(LOG_ERROR,cs);
-				CloseHandle(hFile);
+				if(hFile != INVALID_HANDLE_VALUE){
+					CloseHandle(hFile);
+				}
 				return false;
 			}
 			CloseHandle(hFile);
@@ -1346,12 +1355,12 @@ bool CWriteThread::SkipAudioHeader(HANDLE hFile)
 	DWORD read;
 	DWORD format;
 
-	ReadFile(hFile,&ch,sizeof(ch),&read,NULL);
-	if(ch.chunk_id != 'FFIR'){
+	read = 0;
+	if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch) || ch.chunk_id != 'FFIR'){
 		return false;
 	}
-	ReadFile(hFile,&format,sizeof(format),&read,NULL);
-	if(format != 'EVAW'){
+	read = 0;
+	if(!ReadFile(hFile,&format,sizeof(format),&read,NULL) || read != sizeof(format) || format != 'EVAW'){
 		return false;
 	}
 
