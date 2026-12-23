@@ -35,8 +35,11 @@ END_MESSAGE_MAP()
 void CSettingPage4::Save(void)
 {
 	int SpeedList[5]={0xff,32,8,4,1};
-	theSetting.m_Speed_SubQ = SpeedList[m_SubQSpeed.GetCurSel()];
-	theSetting.m_SubQMethod = m_SubQMethod.GetCurSel();
+	int sel = m_SubQSpeed.GetCurSel();
+	if(sel < 0 || sel >= 5) sel = 0;
+	theSetting.m_Speed_SubQ = SpeedList[sel];
+	int method = m_SubQMethod.GetCurSel();
+	if(method >= 0) theSetting.m_SubQMethod = method;
 }
 
 BOOL CSettingPage4::OnInitDialog()

@@ -65,7 +65,9 @@ void CReadSettingDialog3::Save(void)
 
 	int SpeedList[5]={0xff,32,8,4,1};
 
-	theSetting.m_Speed_Audio = SpeedList[m_AudioSpeed.GetCurSel()];
+	int audioSel = m_AudioSpeed.GetCurSel();
+	if(audioSel < 0 || audioSel >= 5) audioSel = 0;
+	theSetting.m_Speed_Audio = SpeedList[audioSel];
 	theSetting.m_FastErrorSkip = (m_FastErrorskip == TRUE) ? true:false;
 	theSetting.m_AnalyzePregap = m_AnalyzePregap;
 

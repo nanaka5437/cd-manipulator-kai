@@ -193,7 +193,11 @@ void CTocWindow::SetTOC(TableOfContents * Toc)
 		}
 	}
 
-	msf = Toc->m_Track[Toc->m_LastTrack].m_MSF - Toc->m_Track[0].m_MSF;
+	if(Toc->m_LastTrack > 0 && Toc->m_LastTrack < 100){
+		msf = Toc->m_Track[Toc->m_LastTrack].m_MSF - Toc->m_Track[0].m_MSF;
+	} else {
+		msf = 0;
+	}
 	cs.Format("%s %02d:%02d.%02d",STR(12),msf.Minute,msf.Second,msf.Frame);
 	m_StatusBar.SetPaneText(1,cs,TRUE);
 
@@ -322,7 +326,7 @@ void CTocWindow::OnFileSavehtml()
 			fprintf(fp,"<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n",
 				i,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
 		}
-		fprintf(fp,"</body>\n</html>\n");
+		fprintf(fp,"</table>\n</body>\n</html>\n");
 		fclose(fp);
 	}
 }

@@ -93,7 +93,9 @@ void CReadSettingDialog2::Save(void)
 	theSetting.m_BurstErrorScan = m_BurstErrorScan;
 
 	int SpeedList[5]={0xff,32,8,4,1};
-	theSetting.m_Speed_Audio = SpeedList[m_AudioSpeed.GetCurSel()];
+	int audioSel = m_AudioSpeed.GetCurSel();
+	if(audioSel < 0 || audioSel >= 5) audioSel = 0;
+	theSetting.m_Speed_Audio = SpeedList[audioSel];
 	theSetting.m_AnalyzePregap = m_AnalyzePregap;
 
 	theSetting.m_IgnoreError = (m_IgnoreReaderror == TRUE) ? true:false;
