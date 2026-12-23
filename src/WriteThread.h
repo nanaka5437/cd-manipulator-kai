@@ -35,6 +35,7 @@ public:
 	DWORD Mastering(void);
 	bool CreateCueSheet(CString &CueSheet);
 	bool SkipAudioHeader(HANDLE hFile);
+	void ReportSourceReadError(LPCSTR FileName);
 	DWORD MasteringSub(void);
 	int DetectCommand(void);
 	CSubcodeGeneratorMS m_SubMS;

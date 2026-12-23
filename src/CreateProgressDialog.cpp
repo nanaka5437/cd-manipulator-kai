@@ -101,7 +101,9 @@ void CCreateProgressDialog::OnWindowClose()
 			if(theSetting.m_WavOnFail != ""){
 				PlaySound(theSetting.m_WavOnFail,NULL,SND_ASYNC);
 			}
-			dlg.MessageBox(CONF_MSG,MSG(61));
+			CString cs;
+			cs.Format("%s\n%s",(LPCSTR)m_Message,(LPCSTR)MSG(61));
+			dlg.MessageBox(CONF_MSG,cs);
 		}
 	}
 	m_Thread.StopThread();

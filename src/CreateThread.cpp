@@ -97,6 +97,18 @@ DWORD CCreateThread::ThreadFunction(void)
 	return 0;
 }
 
+void CCreateThread::ReportSourceReadError(LPCSTR FileName)
+{
+	CCreateProgressDialog *Dlg = (CCreateProgressDialog*)m_ParentWnd;
+	CString cs;
+
+	cs = theSetting.m_Lang.Kai(KaiText::SourceReadFailed) + "\n" + FileName;
+	Dlg->m_Message = cs;
+	cs.Replace("\n"," ");
+	m_LogWnd->AddMessage(LOG_ERROR,cs);
+	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+}
+
 bool CCreateThread::CreateIso(void)
 {
 	CString CueSheet;
@@ -246,12 +258,18 @@ bool CCreateThread::CreateIso(void)
 					}
 					iso.CloseReadFile();
 				}
+				if(!m_StopFlag && iso.HasReadError()){
+					ReportSourceReadError(iso.GetReadErrorFile());
+					CloseHandle(hFile);
+					return false;
+				}
 			} else if(tt == "MODE1/2048"){
 				HANDLE hFileRead;
 				CString FileName;
 				FileName = m_TrackList->GetItemText(i,2);
 				hFileRead = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 				if(hFileRead == INVALID_HANDLE_VALUE){
+					ReportSourceReadError(FileName);
 					CloseHandle(hFile);
 					return false;
 				}
@@ -259,7 +277,12 @@ bool CCreateThread::CreateIso(void)
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer+16,2048,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer+16,2048,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						CloseHandle(hFile);
+						return false;
+					}
 					if(read < 2048){
 						break;
 					}
@@ -289,6 +312,7 @@ bool CCreateThread::CreateIso(void)
 				FileName = m_TrackList->GetItemText(i,2);
 				hFileRead = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 				if(hFileRead == INVALID_HANDLE_VALUE){
+					ReportSourceReadError(FileName);
 					CloseHandle(hFile);
 					return false;
 				}
@@ -296,7 +320,12 @@ bool CCreateThread::CreateIso(void)
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer,2352,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer,2352,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						CloseHandle(hFile);
+						return false;
+					}
 					if(read < 2352){
 						break;
 					}
@@ -363,7 +392,12 @@ bool CCreateThread::CreateIso(void)
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer,2352,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer,2352,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						CloseHandle(hFile);
+						return false;
+					}
 					if(read == 2352){
 						WriteFile(hFile,Buffer,2352,&wrote,NULL);
 						if(wrote != 2352){
@@ -404,7 +438,12 @@ bool CCreateThread::CreateIso(void)
 					}
 				}
 			} else {
-				m_LogWnd->AddMessage(LOG_INFO,FileName);
+				ReportSourceReadError(FileName);
+				if(hFileRead != INVALID_HANDLE_VALUE){
+					CloseHandle(hFileRead);
+				}
+				CloseHandle(hFile);
+				return false;
 			}
 			if(hFileRead != INVALID_HANDLE_VALUE){
 				CloseHandle(hFileRead);

@@ -12,7 +12,8 @@ const char* const KaiKeys[] = {
 	"ReadCheckPregap", "ReadPregapAudio", "ReadRetrySector", "ReadFinalSector", "ReadCheckMode1Tail", "ReadRecoverMode1Tail", "ReadScanErrors",
 	"Theme", "ThemeLight", "ThemeDark", "ThemeSystem",
 	"MixedMenu", "MixedTitle", "MixedRequireSpti", "MixedUseRefPrompt",
-	"MixedSelectPrevCue", "MixedSelectNewCue", "MixedSpecifyCue", "MixedSelectRefCue"
+	"MixedSelectPrevCue", "MixedSelectNewCue", "MixedSpecifyCue", "MixedSelectRefCue",
+	"SourceReadFailed"
 };
 static_assert(_countof(KaiKeys) == static_cast<int>(KaiText::Count), "Kai language keys must match KaiText");
 }
