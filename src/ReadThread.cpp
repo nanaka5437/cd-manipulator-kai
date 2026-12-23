@@ -502,7 +502,7 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 		}
 
 		//   error recovery
-		if(RetFlag == false && TrackType == TRACKTYPE_DATA && lba >= (lbaEnd-149)){
+		if(RetFlag == false && TrackType == TRACKTYPE_DATA && (lbaEnd - lba) <= 149){
 			CString cs;
 
 			memset(Buffer,0,2352);
@@ -511,7 +511,7 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 					0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x02,
 					0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x20};
 
-				memcpy(Buffer,MODE2Sync,22);
+				memcpy(Buffer,MODE2Sync,sizeof(MODE2Sync));
 				Buffer[0x000c] = ((msf.Minute / 10) * 0x10) + (msf.Minute % 10);
 				Buffer[0x000d] = ((msf.Second / 10) * 0x10) + (msf.Second % 10);
 				Buffer[0x000e] = ((msf.Frame  / 10) * 0x10) + (msf.Frame  % 10);
@@ -527,7 +527,7 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 			}
 			RetFlag = true;
 
-			cs.Format("%02d:%02d.%02d(%6ld) %x",msf.Minute,msf.Second,msf.Frame,lba,MSG(108));
+			cs.Format("%02d:%02d.%02d(%6ld) %s",msf.Minute,msf.Second,msf.Frame,lba,MSG(108));
 			m_LogWnd->AddMessage(LOG_WARNING,cs);
 		} else if(RetFlag == false && TrackMode != 0){
 			const BYTE MODE1Sync[16] = {
@@ -590,7 +590,7 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 			//   reading is failure
 			CString cs;
 			DWORD ErrorCode;
-			cs.Format("%02d:%02d.%02d(%6ld) ",msf.Minute,msf.Second,msf.Frame,lba,MSG(110));
+			cs.Format("%02d:%02d.%02d(%6ld) %s",msf.Minute,msf.Second,msf.Frame,lba,MSG(110));
 			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			ErrorCode = m_CD->GetErrorStatus();
 			cs.Format("ErrorCode : %d  SK:%02X ASC:%02X ASCQ:%02X",
@@ -606,7 +606,7 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 		//   display
 		{
 			DWORD p;
-			p = ((lba - lbaStart) * 100) / (lbaEnd - lbaStart);
+			p = (lbaEnd > lbaStart) ? (((lba - lbaStart) * 100) / (lbaEnd - lbaStart)) : 100;
 			if(p != Percent){
 				Percent = p;
 				Dlg->m_Percent.Format("%d%%",Percent);
@@ -673,5 +673,6 @@ void CReadThread::DetectReadCommand(void)
 		Command = 0;
 		m_LogWnd->AddMessage(LOG_ERROR,MSG(113));
 	}
+	theSetting.m_ReadAudioMethod = Command;
 }
 

@@ -83,7 +83,7 @@ DWORD CReadThread::CompareData(void)
 		CSubcodeGeneratorMS ms;
 
 		if(!ms.ParseFile(CueFileName)){
-			Dlg->m_Message = m_CD->GetWriteError();
+			Dlg->m_Message = ms.GetErrorMessage();
 			m_LogWnd->AddMessage(LOG_ERROR,ms.GetErrorMessage());
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 			return 0;
@@ -98,7 +98,15 @@ DWORD CReadThread::CompareData(void)
 		m_LogWnd->AddMessage(LOG_ERROR,MSG(157));
 		return 0;
 	}
-	SetFilePointer(hFile,DataPos*2352,NULL,FILE_BEGIN);
+	{
+		LARGE_INTEGER pos;
+		pos.QuadPart = (LONGLONG)DataPos * 2352;
+		if(!SetFilePointerEx(hFile,pos,NULL,FILE_BEGIN)){
+			m_LogWnd->AddMessage(LOG_ERROR,MSG(157));
+			CloseHandle(hFile);
+			return 0;
+		}
+	}
 
 	for(lba = lbaStart;lba < lbaEnd;lba++){
 		msf = lba;
@@ -125,7 +133,7 @@ DWORD CReadThread::CompareData(void)
 		//   display
 		{
 			DWORD p;
-			p = ((lba - lbaStart) * 100) / (lbaEnd - lbaStart);
+			p = (lbaEnd > lbaStart) ? (((lba - lbaStart) * 100) / (lbaEnd - lbaStart)) : 100;
 			if(p != Percent){
 				Percent = p;
 				Dlg->m_Percent.Format("%d%%",Percent);
