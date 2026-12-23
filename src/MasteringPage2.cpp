@@ -162,7 +162,9 @@ void CMasteringPage2::OnTvnSelchangedTree(NMHDR *pNMHDR, LRESULT *pResult)
 		CString cs;
 
 		ht = m_Tree.GetSelectedItem();
+		if(ht == NULL) return;
 		NowNode = (CDirStructure *)m_Tree.GetItemData(ht);
+		if(NowNode == NULL) return;
 		p = NowNode->GetDirectory();
 
 		while(p != NULL){
@@ -211,9 +213,12 @@ void CMasteringPage2::OnLvnEndlabeleditList(NMHDR *pNMHDR, LRESULT *pResult)
 	HTREEITEM ht;
 
 	ht = m_Tree.GetSelectedItem();
+	if(ht == NULL) return;
 	p = (CDirStructure *)m_Tree.GetItemData(ht);
+	if(p == NULL) return;
 
 	pos = m_List.GetFirstSelectedItemPosition();
+	if(pos == NULL) return;
 	id = m_List.GetNextSelectedItem(pos);
 	OldString = m_List.GetItemText(id,0);
 
@@ -334,7 +339,7 @@ CDirStructure * CMasteringPage2::AddFolder(LPCSTR FolderName)
 		NewFolder->m_TimeStamp.wYear = tmp->tm_year + 1900;
 		NewFolder->m_TimeStamp.wMonth = tmp->tm_mon + 1;
 		NewFolder->m_TimeStamp.wDay = tmp->tm_mday;
-		NewFolder->m_TimeStamp.wDayOfWeek = tmp->tm_wday - 1;
+		NewFolder->m_TimeStamp.wDayOfWeek = tmp->tm_wday;
 		NewFolder->m_TimeStamp.wHour = tmp->tm_hour;
 		NewFolder->m_TimeStamp.wMinute = tmp->tm_min;
 		NewFolder->m_TimeStamp.wSecond = tmp->tm_sec;
@@ -442,7 +447,7 @@ void CMasteringPage2::OnDropFiles(HDROP hDropInfo)
 		AddFileRec(buf);
 	}
 
-	CDialog::OnDropFiles(hDropInfo);
+	DragFinish(hDropInfo);
 
 	UpdateData(FALSE);
 

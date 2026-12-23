@@ -397,7 +397,7 @@ void CCDMDlg::OnToolCreateimage()
 			if(theSetting.m_ReadEngine == 0 && m_CD.ReadTOC()){
 				TableOfContents *Toc;
 				Toc = m_CD.GetTOC();
-				if(Toc->m_Track[Toc->m_LastTrack-1].m_Session > 1){
+				if(Toc->m_LastTrack > 0 && Toc->m_LastTrack <= 100 && Toc->m_Track[Toc->m_LastTrack-1].m_Session > 1){
 					if(MessageBox(MSG(73),CONF_MSG,MB_YESNO) == IDNO){
 						break;
 					}
@@ -649,7 +649,7 @@ void CCDMDlg::OnCdDuplicate()
 			if(theSetting.m_ReadEngine == 0 && m_CD.ReadTOC()){
 				TableOfContents *Toc;
 				Toc = m_CD.GetTOC();
-				if(Toc->m_Track[Toc->m_LastTrack-1].m_Session > 1){
+				if(Toc->m_LastTrack > 0 && Toc->m_LastTrack <= 100 && Toc->m_Track[Toc->m_LastTrack-1].m_Session > 1){
 					if(MessageBox(MSG(73),CONF_MSG,MB_YESNO) == IDNO){
 						OnCdRecognize();
 						return;

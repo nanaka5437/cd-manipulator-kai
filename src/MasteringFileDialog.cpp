@@ -235,7 +235,10 @@ void CMasteringFileDialog::OnTrackIso()
 		dlg.m_ofn.nMaxFile = 2048;
 
 		if(dlg.DoModal() == IDOK){
-			m_Page1.InsertIsoTrack(dlg.GetPathName());
+			POSITION pos = dlg.GetStartPosition();
+			while(pos != NULL){
+				m_Page1.InsertIsoTrack(dlg.GetNextPathName(pos));
+			}
 		}
 		dlg.m_ofn.lpstrFile = p;
 

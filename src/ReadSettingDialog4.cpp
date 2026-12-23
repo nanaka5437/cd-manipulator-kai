@@ -57,7 +57,9 @@ void CReadSettingDialog4::Save(void)
 
 	int SpeedList[5]={0xff,32,8,4,1};
 
-	theSetting.m_Speed_Data = SpeedList[m_Speed.GetCurSel()];
+	int dataSel = m_Speed.GetCurSel();
+	if(dataSel < 0 || dataSel >= 5) dataSel = 0;
+	theSetting.m_Speed_Data = SpeedList[dataSel];
 
 	UpdateData(FALSE);
 }

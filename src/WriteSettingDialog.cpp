@@ -119,7 +119,9 @@ void CWriteSettingDialog::OnBnClickedOk()
 	theSetting.m_Write_TestMode = m_TestMode;
 	theSetting.m_Write_WritingMode = m_WritingMode;
 	theSetting.m_Write_CheckDrive = m_CheckDrive;
-	theSetting.m_Write_Speed = WriteSpeed[m_WriteSpeed.GetCurSel()];
+	int speedSel = m_WriteSpeed.GetCurSel();
+	if(speedSel < 0 || speedSel >= 14) speedSel = 13;
+	theSetting.m_Write_Speed = WriteSpeed[speedSel];
 	theSetting.m_Write_AutoDetectMethod = m_AutoDetect;
 	theSetting.m_ExtSetting_Write = m_ExtMenu;
 
@@ -137,7 +139,9 @@ void CWriteSettingDialog::OnBnClickedCancel()
 	theSetting.m_Write_TestMode = m_TestMode;
 	theSetting.m_Write_WritingMode = m_WritingMode;
 	theSetting.m_Write_CheckDrive = m_CheckDrive;
-	theSetting.m_Write_Speed = WriteSpeed[m_WriteSpeed.GetCurSel()];
+	int speedSel = m_WriteSpeed.GetCurSel();
+	if(speedSel < 0 || speedSel >= 14) speedSel = 13;
+	theSetting.m_Write_Speed = WriteSpeed[speedSel];
 	theSetting.m_Write_AutoDetectMethod = m_AutoDetect;
 	theSetting.m_ExtSetting_Write = m_ExtMenu;
 

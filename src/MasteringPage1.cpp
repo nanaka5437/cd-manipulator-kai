@@ -243,7 +243,7 @@ void CMasteringPage1::OnDropFiles(HDROP hDropInfo)
 		}
 	}
 
-	CDialog::OnDropFiles(hDropInfo);
+	DragFinish(hDropInfo);
 
 	UpdateData(FALSE);
 	((CMasteringFileDialog*)m_MainDialog)->CalcSize();
@@ -367,29 +367,28 @@ int CMasteringPage1::CheckIsoType(LPCSTR FileName)
 {
 	HANDLE hFile;
 	BYTE SyncHeader[12] = {0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00 };
-	DWORD read;
-	BYTE Buffer[16];
+	DWORD read = 0;
+	BYTE Buffer[16] = {};
 	int IsoType = -1;
 
 	hFile = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 	if(hFile != INVALID_HANDLE_VALUE){
-		ReadFile(hFile,Buffer,16,&read,NULL);
-
-		if(memcmp(Buffer,SyncHeader,12) == 0){
-			//   raw mode
-			if(Buffer[0x0c] == 0x00 && Buffer[0x0d] == 0x02 && Buffer[0x0e] == 0x00 && Buffer[0x0f] == 0x01){
-				//   mode1/2352
-				IsoType = 1;
-			} else if(Buffer[0x0c] == 0x00 && Buffer[0x0d] == 0x02 && Buffer[0x0e] == 0x00 && Buffer[0x0f] == 0x02){
-				//   mode2/2352
-				IsoType = 2;
-			}
-		} else {
-			SetFilePointer(hFile,2048*16,0,FILE_BEGIN);
-			ReadFile(hFile,Buffer,16,&read,NULL);
-			if(Buffer[0] == 1 && Buffer[1] == 'C' && Buffer[2] == 'D' && Buffer[3] == '0' && Buffer[4] == '0' && Buffer[5] == '1' && Buffer[6] == 1){
-				//   mode1/2048
-				IsoType = 0;
+		if(ReadFile(hFile,Buffer,16,&read,NULL) && read == 16){
+			if(memcmp(Buffer,SyncHeader,12) == 0){
+				//   raw mode
+				if(Buffer[0x0c] == 0x00 && Buffer[0x0d] == 0x02 && Buffer[0x0e] == 0x00 && Buffer[0x0f] == 0x01){
+					//   mode1/2352
+					IsoType = 1;
+				} else if(Buffer[0x0c] == 0x00 && Buffer[0x0d] == 0x02 && Buffer[0x0e] == 0x00 && Buffer[0x0f] == 0x02){
+					//   mode2/2352
+					IsoType = 2;
+				}
+			} else if(SetFilePointer(hFile,2048*16,0,FILE_BEGIN) != INVALID_SET_FILE_POINTER &&
+			          ReadFile(hFile,Buffer,16,&read,NULL) && read == 16){
+				if(Buffer[0] == 1 && Buffer[1] == 'C' && Buffer[2] == 'D' && Buffer[3] == '0' && Buffer[4] == '0' && Buffer[5] == '1' && Buffer[6] == 1){
+					//   mode1/2048
+					IsoType = 0;
+				}
 			}
 		}
 

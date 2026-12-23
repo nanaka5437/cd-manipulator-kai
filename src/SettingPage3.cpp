@@ -122,9 +122,8 @@ void CSettingPage3::OnNMCustomdrawBuffersize(NMHDR *pNMHDR, LRESULT *pResult)
 	LPNMCUSTOMDRAW pNMCD = reinterpret_cast<LPNMCUSTOMDRAW>(pNMHDR);
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
 	*pResult = 0;
-	UpdateData(TRUE);
 	m_BufferSizeText.Format("%dKByte",m_BufferSize.GetPos() * 2352 / 1024);
-	UpdateData(FALSE);
+	SetDlgItemText(IDC_BUFFERSIZE_TXT,m_BufferSizeText);
 }
 
 void CSettingPage3::OnBnClickedBrowsAspi()

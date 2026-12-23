@@ -180,9 +180,14 @@ void CReadTrackDialog::OnBnClickedOk()
 
 	//   from setting.cpp
 	int SpeedList[5]={0xff,32,8,4,1};
-	theSetting.m_Speed_Audio = SpeedList[m_AudioSpeed.GetCurSel()];
-	theSetting.m_Speed_Data = SpeedList[m_DataSpeed.GetCurSel()];
-	theSetting.m_ReadAudioMethod = m_AudioMethod.GetCurSel();
+	int audioSel = m_AudioSpeed.GetCurSel();
+	if(audioSel < 0 || audioSel >= 5) audioSel = 0;
+	int dataSel = m_DataSpeed.GetCurSel();
+	if(dataSel < 0 || dataSel >= 5) dataSel = 0;
+	theSetting.m_Speed_Audio = SpeedList[audioSel];
+	theSetting.m_Speed_Data = SpeedList[dataSel];
+	int method = m_AudioMethod.GetCurSel();
+	if(method >= 0) theSetting.m_ReadAudioMethod = method;
 	theSetting.m_BurstErrorScan = m_BurstErrorScan;
 
 	theSetting.m_IgnoreError = (m_IgnoreReaderror == TRUE) ? true:false;
@@ -200,9 +205,14 @@ void CReadTrackDialog::OnBnClickedCancel()
 
 	//   from setting.cpp
 	int SpeedList[5]={0xff,32,8,4,1};
-	theSetting.m_Speed_Audio = SpeedList[m_AudioSpeed.GetCurSel()];
-	theSetting.m_Speed_Data = SpeedList[m_DataSpeed.GetCurSel()];
-	theSetting.m_ReadAudioMethod = m_AudioMethod.GetCurSel();
+	int audioSel = m_AudioSpeed.GetCurSel();
+	if(audioSel < 0 || audioSel >= 5) audioSel = 0;
+	int dataSel = m_DataSpeed.GetCurSel();
+	if(dataSel < 0 || dataSel >= 5) dataSel = 0;
+	theSetting.m_Speed_Audio = SpeedList[audioSel];
+	theSetting.m_Speed_Data = SpeedList[dataSel];
+	int method = m_AudioMethod.GetCurSel();
+	if(method >= 0) theSetting.m_ReadAudioMethod = method;
 	theSetting.m_BurstErrorScan = m_BurstErrorScan;
 
 	theSetting.m_IgnoreError = (m_IgnoreReaderror == TRUE) ? true:false;

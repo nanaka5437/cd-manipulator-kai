@@ -40,7 +40,9 @@ void CButtonEx::OnMouseMove(UINT nFlags, CPoint point)
 		TrackMouseEvent(&track);
 		Invalidate(FALSE);
 	}
-	GetParent()->SendMessage(WM_MOUSEMOVE,point.x,point.y);
+	if(CWnd *parent = GetParent()){
+		parent->SendMessage(WM_MOUSEMOVE,nFlags,MAKELPARAM(point.x,point.y));
+	}
 }
 
 void CButtonEx::OnPaint()

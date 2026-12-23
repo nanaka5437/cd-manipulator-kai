@@ -122,7 +122,9 @@ void CMasteringPage3::OnCbnSelchangeProtectionFeatures()
 	UpdateData(TRUE);
 
 	i = m_Protection.GetCurSel();
-	if(i > 7){
+	if(i < 0){
+		i = 0;
+	} else if(i > 7){
 		i = 7;
 	}
 	theSetting.m_CopyProtectionSize = Protections[i] * 75;
