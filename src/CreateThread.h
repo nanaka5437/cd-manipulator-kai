@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include "logwindow.h"
 #include "DirStructure.h"
 
@@ -14,7 +15,7 @@ public:
 	CWnd *m_ParentWnd;
 	void StartThread(void);
 	void StopThread(void);
-	bool m_StopFlag;
+	std::atomic<bool> m_StopFlag{false};
 	bool m_Success;
 protected:
 	HANDLE m_hThread;

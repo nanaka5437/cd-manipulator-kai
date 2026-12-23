@@ -4,6 +4,7 @@
 #include "LogWindow.h"
 #include "imagefile.h"
 #include "PregapAnalyzer.h"
+#include <atomic>
 #include <string>
 
 class CReadThread
@@ -11,7 +12,7 @@ class CReadThread
 public:
 	CReadThread(void);
 	~CReadThread(void);
-	bool m_StopFlag;
+	std::atomic<bool> m_StopFlag{false};
 	bool m_MixedDisc = false;
 	bool m_VerifyAfterRead = false;
 	bool m_CreateChdAfterRead = false;

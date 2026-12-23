@@ -43,21 +43,29 @@ void CWriteThread::StartThread(void)
 
 void CWriteThread::StopThread(void)
 {
-	DWORD retcode;
-
 	if(m_hThread == NULL){
 		return;
 	}
 
 	m_StopFlag = true;
-	GetExitCodeThread(m_hThread,&retcode);
-	if(retcode == STILL_ACTIVE){
-		retcode = WaitForSingleObject(m_hThread,INFINITE);
+	DWORD waitRes;
+	while((waitRes = MsgWaitForMultipleObjects(1, &m_hThread, FALSE, 100, QS_ALLINPUT)) != WAIT_OBJECT_0){
+		if(waitRes == WAIT_OBJECT_0 + 1){
+			MSG msg;
+			while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)){
+				if(msg.message == WM_QUIT){
+					PostQuitMessage((int)msg.wParam);
+					WaitForSingleObject(m_hThread, INFINITE);
+					goto thread_done;
+				}
+				TranslateMessage(&msg);
+				DispatchMessage(&msg);
+			}
+		} else if(waitRes == WAIT_FAILED){
+			break;
+		}
 	}
-	GetExitCodeThread(m_hThread,&retcode);
-	if(retcode == STILL_ACTIVE){
-		TerminateThread(m_hThread,1);
-	}
+thread_done:
 	CloseHandle(m_hThread);
 	m_hThread = NULL;
 }
