@@ -22,9 +22,6 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 	m_ImageFile = "";
 	m_ImageSize = ImageSize;
 
-	if(m_ImageDir.GetLength() > 0 && m_ImageDir[m_ImageDir.GetLength()-1] != '\\'){
-		m_ImageDir += "\\";
-	}
 	for(i=0;i<100;i++){
 		m_Cue[i].m_Frames = 0x0;
 		m_Cue[i].m_PregapLBA = 0xffffffff;
@@ -111,6 +108,12 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 		} else if(StringCompare(m_CueLine,"FILE",4)){
 			LPCSTR p;
 			CString ImageFile;
+			if(m_ImageFile != ""){
+				//   only a single image file is supported
+				m_ErrorMessage.Format(MSG(12),m_CueLine);
+				return false;
+			}
+
 			p = ((LPCSTR)m_CueLine) + 4;
 			while(*p == ' ' || *p == '\t')p++;
 
@@ -214,6 +217,15 @@ bool CCueSheetParser::CheckCue(void)
 	for(i=0;i<=m_TrackCount;i++){
 		if(m_Cue[i].m_StartLBA == 0xffffffff){
 			m_ErrorMessage.Format(MSG(16),i+1);
+			return false;
+		}
+		//   positions must not go backwards or beyond the end of the image
+		if((m_Cue[i].m_PregapLBA != 0xffffffff && m_Cue[i].m_PregapLBA > m_Cue[i].m_StartLBA) ||
+			(i > 0 && m_Cue[i-1].m_StartLBA >
+				(m_Cue[i].m_PregapLBA != 0xffffffff ? m_Cue[i].m_PregapLBA : m_Cue[i].m_StartLBA))){
+			CString cs;
+			cs.Format("TRACK %02d",(i < m_TrackCount) ? i+1 : i);
+			m_ErrorMessage.Format(MSG(9),(LPCSTR)cs);
 			return false;
 		}
 		if(i > 0){
