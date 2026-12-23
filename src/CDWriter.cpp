@@ -50,10 +50,17 @@ bool CCDWriter::ParseCueSheetFile(LPCSTR FileName)
 	q = Path;
 	p = Path;
 	while(*q != '\0'){
+		if(IsDBCSLeadByte((BYTE)*q) && q[1] != '\0'){
+			q += 2;		//   the second byte may be 0x5c
+			continue;
+		}
 		if(*q == '\\'){
 			p = q;
 		}
 		q++;
+	}
+	if(*p == '\\'){
+		p++;			//   keep the separator
 	}
 	*p = '\0';
 
