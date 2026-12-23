@@ -106,7 +106,7 @@ public:
 	virtual BOOL IsActive(void);
 	virtual void Initialize(void);
 	virtual void InitialAsync(void);
-	virtual void FinalizeAsync(void);
+	virtual bool FinalizeAsync(SRB_ExecSCSICmd &cmd);
 	virtual bool ExecuteCommandAsync(SRB_ExecSCSICmd &cmd);
 	virtual int GetDeviceCount(void);
 	virtual void GetDeviceString(CString & Vendor, CString & Product, CString & Revision, CString & BusAddress);

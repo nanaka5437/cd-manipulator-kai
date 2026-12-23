@@ -337,14 +337,24 @@ bool CMMCWriter::FlushBuffer(void)
 		return false;
 	}
 
+	SRB_ExecSCSICmd cmd;
+	bool RetValue = true;
+
 	//   write buffer
 	if(m_BufferingFrames != 0){
-		Write(m_Buffer,m_BufferLBA,m_BufferingFrames);
+		RetValue = Write(m_Buffer,m_BufferLBA,m_BufferingFrames);
 		m_BufferingFrames = 0;
 	}
-	m_Aspi->FinalizeAsync();
-
-	SRB_ExecSCSICmd cmd;
+	//   nothing to wait for until the first asynchronous write was issued
+	if(!m_FirstWriteFlag){
+		memset(&cmd,0,sizeof(cmd));
+		if(!m_Aspi->FinalizeAsync(cmd) && RetValue){
+			m_SK = cmd.SenseArea[2] & 0x0f;
+			m_ASC = cmd.SenseArea[12];
+			m_ASCQ = cmd.SenseArea[13];
+			RetValue = false;
+		}
+	}
 
 	memset(&cmd,0,sizeof(cmd));
 
@@ -356,7 +366,13 @@ bool CMMCWriter::FlushBuffer(void)
 
 	m_Aspi->ExecuteCommand(cmd);
 
+	if(!RetValue){
+		return false;		//   keep the sense data of the failed write
+	}
 	if(cmd.SRB_Status != SS_COMP){
+		if((cmd.SenseArea[2] & 0x0f) == 2 && cmd.SenseArea[12] == 0x04){
+			return true;	//   still finishing : the caller waits for ready
+		}
 		m_SK = cmd.SenseArea[2] & 0x0f;
 		m_ASC = cmd.SenseArea[12];
 		m_ASCQ = cmd.SenseArea[13];
@@ -660,6 +676,13 @@ void CMMCWriter::GetErrorParams(BYTE &SK, BYTE &ASC, BYTE &ASCQ)
 	SK = m_SK;
 	ASC = m_ASC;
 	ASCQ = m_ASCQ;
+}
+
+void CMMCWriter::SetErrorParams(BYTE SK, BYTE ASC, BYTE ASCQ)
+{
+	m_SK = SK;
+	m_ASC = ASC;
+	m_ASCQ = ASCQ;
 }
 
 bool CMMCWriter::ReadTrackInfo(BYTE * Buffer)

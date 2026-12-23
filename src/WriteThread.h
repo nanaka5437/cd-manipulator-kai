@@ -38,5 +38,6 @@ public:
 	void ReportSourceReadError(LPCSTR FileName);
 	DWORD MasteringSub(void);
 	int DetectCommand(void);
+	void LogWriteErrorStatus(void);
 	CSubcodeGeneratorMS m_SubMS;
 };

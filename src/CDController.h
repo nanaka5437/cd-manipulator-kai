@@ -36,7 +36,7 @@ public:
 	LPCSTR GetWriteError(void);
 	bool ParseCueSheetFile(LPCSTR FileName);
 	bool ParseCueSheet(LPCSTR cue, DWORD ImageSize);
-	void FinishWriting(void);
+	bool FinishWriting(void);
 	DWORD GetLeadInSize(void);
 	bool WriteRaw(BYTE * Buffer);
 	bool WriteRawLeadIn(void);
