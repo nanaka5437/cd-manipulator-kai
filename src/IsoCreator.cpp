@@ -1,5 +1,8 @@
 #include "StdAfx.h"
 #include "isocreator.h"
+#include <algorithm>
+#include <map>
+#include <vector>
 
 CIsoCreator::CIsoCreator(void)
 {
@@ -96,6 +99,8 @@ void CIsoCreator::CreateJolietHeader(CDirStructure * Dir)
 		m_PTSizeLong  += m_Dir->GetDirectory()->CalcPathTableSize(1);
 	}
 
+	m_PTBytesShort = m_PTSizeShort;
+	m_PTBytesLong  = m_PTSizeLong;
 	if(m_PTSizeShort % 2048){
 		m_PTSizeShort = m_PTSizeShort / 2048 + 1;
 	} else {
@@ -237,9 +242,8 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 {
 	DWORD Size;
 	SYSTEMTIME st;
-	CTime tm = CTime::GetCurrentTime();
 
-	tm.GetAsSystemTime(st);
+	GetSystemTime(&st);		//   GMT, as SetDate and SetDate_L record offset 0
 	memset(pvd,0,2048);
 
 	pvd[0x000] = 1;
@@ -247,7 +251,7 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 	pvd[0x006] = 1;
 	pvd[0x007] = 0;
 	memset(pvd+0x008,0x20,0x20);
-	sprintf((char*)(pvd+0x28),"%-30s",(LPCSTR)m_VolumeLabel);
+	sprintf((char*)(pvd+0x28),"%-32s",(LPCSTR)m_VolumeLabel);
 	*((DWORD*)(pvd+0x50)) = m_ImageSize;
 	*((DWORD*)(pvd+0x54)) = LeToBe(m_ImageSize);
 	*((WORD*)(pvd+0x78)) = 1;
@@ -256,8 +260,8 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 	*((WORD*)(pvd+0x7e)) = LeToBeShort(1);
 	*((WORD*)(pvd+0x80)) = 2048;
 	*((WORD*)(pvd+0x82)) = LeToBeShort(2048);
-	*((DWORD*)(pvd+0x84)) = m_PTSizeShort * 2048;
-	*((DWORD*)(pvd+0x88)) = LeToBe(m_PTSizeShort * 2048);
+	*((DWORD*)(pvd+0x84)) = m_PTBytesShort;
+	*((DWORD*)(pvd+0x88)) = LeToBe(m_PTBytesShort);
 	*((DWORD*)(pvd+0x8c)) = 0x13;
 	*((DWORD*)(pvd+0x94)) = LeToBe(0x13 + m_PTSizeShort);
 
@@ -267,7 +271,7 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 	*((DWORD*)(pvd+0xa2)) = LeToBe(Size);
 	*((DWORD*)(pvd+0xa6)) = (DWORD)(m_DirList->m_RecordSize[0] * 2048);
 	*((DWORD*)(pvd+0xaa)) = LeToBe((DWORD)(m_DirList->m_RecordSize[0] * 2048));
-	SetDate(pvd+0xae,m_Dir->m_TimeStamp);
+	SetDate(pvd+0xae,st);
 	pvd[0x0b5] = 2;
 	*((WORD*)(pvd+0xb8)) = 1;
 	*((WORD*)(pvd+0xba)) = LeToBeShort(1);
@@ -280,22 +284,22 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 	memset(pvd + 0x34f,0x30,17*2);
 	pvd[0x34f + 16] = 0;
 	pvd[0x34f + 16 + 17] = 0;
+	pvd[0x371] = 1;			//   file structure version
 }
 
 void CIsoCreator::CreateSVD(BYTE *pvd)
 {
 	DWORD Size;
 	SYSTEMTIME st;
-	CTime tm = CTime::GetCurrentTime();
 
-	tm.GetAsSystemTime(st);
+	GetSystemTime(&st);		//   GMT, as SetDate and SetDate_L record offset 0
 	memset(pvd,0,2048);
 
 	pvd[0x000] = 2;
 	memcpy(pvd + 1,"CD001",5);
 	pvd[0x006] = 1;
-	pvd[0x007] = 02;
-	memset(pvd+0x008,0x20,0x20);
+	pvd[0x007] = 0;
+	FillSpaces_L(pvd+0x008,0x20);
 	{
 		CStringW ws(m_VolumeLabel);
 		for(int i = 0; i < 16; i++){
@@ -310,7 +314,6 @@ void CIsoCreator::CreateSVD(BYTE *pvd)
 	}
 	*((DWORD*)(pvd+0x50)) = m_ImageSize;
 	*((DWORD*)(pvd+0x54)) = LeToBe(m_ImageSize);
-	memset(pvd+0x58,0x20,32);
 	pvd[0x58] = 0x25;
 	pvd[0x59] = 0x2F;
 	pvd[0x5a] = 0x45;
@@ -320,8 +323,8 @@ void CIsoCreator::CreateSVD(BYTE *pvd)
 	*((WORD*)(pvd+0x7e)) = LeToBeShort(1);
 	*((WORD*)(pvd+0x80)) = 2048;
 	*((WORD*)(pvd+0x82)) = LeToBeShort(2048);
-	*((DWORD*)(pvd+0x84)) = m_PTSizeLong * 2048;
-	*((DWORD*)(pvd+0x88)) = LeToBe(m_PTSizeLong * 2048);
+	*((DWORD*)(pvd+0x84)) = m_PTBytesLong;
+	*((DWORD*)(pvd+0x88)) = LeToBe(m_PTBytesLong);
 	*((DWORD*)(pvd+0x8c)) = 0x13 + m_PTSizeShort * 2;
 	*((DWORD*)(pvd+0x94)) = LeToBe(0x13 + m_PTSizeShort * 2 + m_PTSizeLong);
 
@@ -331,19 +334,40 @@ void CIsoCreator::CreateSVD(BYTE *pvd)
 	*((DWORD*)(pvd+0xa2)) = LeToBe(Size);
 	*((DWORD*)(pvd+0xa6)) = (DWORD)(m_DirList->m_RecordSize[1] * 2048);
 	*((DWORD*)(pvd+0xaa)) = LeToBe((DWORD)(m_DirList->m_RecordSize[1] * 2048));
-	SetDate(pvd+0xae,m_Dir->m_TimeStamp);
+	SetDate(pvd+0xae,st);
 	pvd[0x0b5] = 2;
 	*((WORD*)(pvd+0xb8)) = 1;
 	*((WORD*)(pvd+0xba)) = LeToBeShort(1);
 	pvd[0x0bb] = 1;
 	pvd[0x0bc] = 1;
 	pvd[0x0bd] = 0;
-	memset(pvd+0x0be,0x20,0x26f);
+	FillSpaces_L(pvd+0x0be,128*4);
+	FillSpaces_L(pvd+0x2be,37);
+	FillSpaces_L(pvd+0x2e3,37);
+	FillSpaces_L(pvd+0x308,37);
 	SetDate_L(pvd + 0x32d,st);
 	SetDate_L(pvd + 0x33e,st);
 	memset(pvd + 0x34f,0x30,17*2);
 	pvd[0x34f + 16] = 0;
 	pvd[0x34f + 16 + 17] = 0;
+	pvd[0x371] = 1;			//   file structure version
+}
+
+//   spaces in UCS-2 (big endian). The last byte of an odd sized field is 0
+void CIsoCreator::FillSpaces_L(BYTE * Buffer, int Size)
+{
+	for(int i = 0; i < Size; i++){
+		Buffer[i] = (i & 1) ? 0x20 : 0x00;
+	}
+}
+
+//   order of the recorded names : Type = 0 bytes, Type = 1 UCS-2
+int CIsoCreator::CompareNames(CDirStructure *A,CDirStructure *B,int Type)
+{
+	if(Type == 0){
+		return strcmp(A->m_ImageFileNameShort,B->m_ImageFileNameShort);
+	}
+	return wcscmp(CStringW(A->m_ImageFileName),CStringW(B->m_ImageFileName));
 }
 
 void CIsoCreator::CreateEVD(BYTE *pvd)
@@ -512,14 +536,40 @@ void CIsoCreator::CreatePathTable(int Type)
 	BYTE length;
 	BYTE Buffer[2048];
 	CFileList *p;
+	struct Entry { CFileList *List; DWORD LBA; WORD Parent; };
+	std::vector<Entry> Table;
+	std::map<DWORD,std::vector<Entry>> Children;
+	size_t n;
+
+	//   order by level, parent and name. The numbers follow that order
+	if(Type == 0){
+		LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2;
+	} else {
+		LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2 + m_DirRecordSize[0];
+	}
+	for(p = m_DirList;p != NULL;p = p->GetNext()){
+		Entry e = {p,LBA,1};
+		if(p == m_DirList){
+			Table.push_back(e);
+		} else {
+			Children[p->m_ParentNo].push_back(e);
+		}
+		LBA += p->m_RecordSize[Type];
+	}
+	for(n = 0;n < Table.size();n++){
+		std::vector<Entry> &c = Children[Table[n].List->m_No];
+
+		std::stable_sort(c.begin(),c.end(),[Type](const Entry &x,const Entry &y){
+			return CompareNames(x.List->m_Dir,y.List->m_Dir,Type) < 0;
+		});
+		for(Entry &e : c){
+			e.Parent = (WORD)(n + 1);
+			Table.push_back(e);
+		}
+	}
 
 	for(LeBe = 0;LeBe < 2;LeBe++){
-		if(Type == 0){
-			LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2;
-		} else {
-			LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2 + m_DirRecordSize[0];
-		}
-		p = m_DirList;
+		LBA = Table[0].LBA;
 
 		//   create root directory
 		memset(Buffer,0,10);
@@ -530,18 +580,16 @@ void CIsoCreator::CreatePathTable(int Type)
 			*((DWORD*)(Buffer + 2)) = LBA;
 		}
 		if(LeBe){
-			*((WORD*)(Buffer + 6)) = LeToBeShort(0);
+			*((WORD*)(Buffer + 6)) = LeToBeShort(1);
 		} else {
-			*((WORD*)(Buffer + 6)) = 0;
+			*((WORD*)(Buffer + 6)) = 1;
 		}
 		WriteBuffer(Buffer,10);
 
-		//   move next
-		LBA += p->m_RecordSize[Type];
-		p = p->GetNext();
-
 		//   create directories
-		while(p != NULL){
+		for(n = 1;n < Table.size();n++){
+			p = Table[n].List;
+			LBA = Table[n].LBA;
 			if(Type == 0){
 				length = p->m_Dir->m_ImageFileNameShort.GetLength();
 			} else {
@@ -558,9 +606,9 @@ void CIsoCreator::CreatePathTable(int Type)
 				*((DWORD*)(Buffer + 2)) = LBA;
 			}
 			if(LeBe){
-				*((WORD*)(Buffer + 6)) = LeToBeShort((WORD)p->m_ParentNo);
+				*((WORD*)(Buffer + 6)) = LeToBeShort(Table[n].Parent);
 			} else {
-				*((WORD*)(Buffer + 6)) = (WORD)p->m_ParentNo;
+				*((WORD*)(Buffer + 6)) = Table[n].Parent;
 			}
 			if(Type == 0){
 				memcpy(Buffer+8,(LPCSTR)(p->m_Dir->m_ImageFileNameShort),p->m_Dir->m_ImageFileNameShort.GetLength());
@@ -573,9 +621,6 @@ void CIsoCreator::CreatePathTable(int Type)
 
 			if(length % 2) length++;
 			WriteBufferNB(Buffer,8+length);
-			//   move next
-			LBA += p->m_RecordSize[Type];
-			p = p->GetNext();
 		}
 
 		//   flush buffer
@@ -615,7 +660,7 @@ CFileList * CIsoCreator::SortFiles(CDirStructure *Dir,int Type)
 			p = p->GetNext();
 		}
 
-		root = AddNode(root,tmp);
+		root = AddNode(root,tmp,Type);
 		q = q->GetNext();
 	}
 
@@ -638,21 +683,21 @@ CFileList * CIsoCreator::SortFiles(CDirStructure *Dir,int Type)
 		tmp->m_No = q->m_No;
 		tmp->m_ParentNo = q->m_ParentNo;
 
-		root = AddNode(root,tmp);
+		root = AddNode(root,tmp,Type);
 		q = q->GetNext();
 	}
 
 	return root;
 }
 
-CFileList * CIsoCreator::AddNode(CFileList * RootNode,CFileList * NewNode)
+CFileList * CIsoCreator::AddNode(CFileList * RootNode,CFileList * NewNode,int Type)
 {
 	CFileList *p,*q;
 
 	p = NewNode;
 	if(RootNode == NULL){
 		return p;
-	} else if(p->m_Dir->m_ImageFileName < RootNode->m_Dir->m_ImageFileName){
+	} else if(CompareNames(p->m_Dir,RootNode->m_Dir,Type) < 0){
 		p->SetNext(RootNode);
 		return p;
 	} else {
@@ -661,7 +706,7 @@ CFileList * CIsoCreator::AddNode(CFileList * RootNode,CFileList * NewNode)
 			if(q->GetNext() == NULL){
 				q->SetNext(p);
 				break;
-			} else if(p->m_Dir->m_ImageFileName < q->GetNext()->m_Dir->m_ImageFileName){
+			} else if(CompareNames(p->m_Dir,q->GetNext()->m_Dir,Type) < 0){
 				p->SetNext(q->GetNext());
 				q->SetNext(p);
 				break;

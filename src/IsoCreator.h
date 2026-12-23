@@ -15,6 +15,8 @@ protected:
 	CDirStructure *m_Dir;
 	DWORD m_PTSizeShort;
 	DWORD m_PTSizeLong;
+	DWORD m_PTBytesShort;	//   path table sizes in bytes
+	DWORD m_PTBytesLong;
 	DWORD m_ImageSize;
 	CFileList *m_DirList;
 	CFileList *m_FileList;
@@ -47,7 +49,9 @@ protected:
 	void WriteBufferNB(BYTE *Buffer, int Size);
 	void CreatePathTable(int Type);
 	CFileList * SortFiles(CDirStructure *Dir,int Type);
-	CFileList * AddNode(CFileList * RootNode,CFileList * NewNode);
+	CFileList * AddNode(CFileList * RootNode,CFileList * NewNode,int Type);
+	static int CompareNames(CDirStructure *A,CDirStructure *B,int Type);
+	static void FillSpaces_L(BYTE * Buffer, int Size);
 	void CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD Parent);
 	DWORD EmulateDirRecord(CFileList * List,int Type,DWORD Current,DWORD Parent);
 public:
