@@ -165,6 +165,9 @@ DWORD CReadThread::ReadTrack(void)
 			if(!m_ImageFile.Open(FileName,FileType)){
 				cs.Format(MSG(100),(LPCSTR)FileName);
 				m_LogWnd->AddMessage(LOG_ERROR,cs);
+				Dlg->m_Message = cs;
+				PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+				return 0;
 			} else {
 				if(Toc->m_Track[track].m_TrackType == TRACKTYPE_AUDIO){
 					cs.Format(MSG(103),track+1,AudioMethod[theSetting.m_ReadAudioMethod][0]);
@@ -181,7 +184,7 @@ DWORD CReadThread::ReadTrack(void)
 
 				bool readOk = ReadCD(Toc->m_Track[track].m_MSF,Toc->m_Track[track].m_EndMSF,Toc->m_Track[track].m_TrackType);
 				m_ImageFile.Close();
-				if(!readOk){
+				if(!CheckImageWritten(FileName) || !readOk){
 					return 0;
 				}
 				if(m_StopFlag){
@@ -266,7 +269,24 @@ thread_done:
 	m_hThread = NULL;
 }
 
-void CReadThread::CreateCueSheet(void)
+//   false : the image is incomplete, for example because the disk is full
+bool CReadThread::CheckImageWritten(LPCSTR FileName)
+{
+	CReadProgressDialog *Dlg = (CReadProgressDialog*)m_ParentWnd;
+	CString cs;
+
+	if(!m_ImageFile.HasWriteError()){
+		return true;
+	}
+	cs.Format("%s\n%s",(LPCSTR)MSG(61),FileName);
+	Dlg->m_Message = cs;
+	cs.Replace("\n"," : ");
+	m_LogWnd->AddMessage(LOG_ERROR,cs);
+	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+	return false;
+}
+
+bool CReadThread::CreateCueSheet(void)
 {
 	CReadProgressDialog *Dlg = (CReadProgressDialog*)m_ParentWnd;
 	FILE *fp;
@@ -280,7 +300,9 @@ void CReadThread::CreateCueSheet(void)
 		CString cs;
 		cs.Format(MSG(106),m_CueFileName);
 		m_LogWnd->AddMessage(LOG_ERROR,cs);
-		return;
+		Dlg->m_Message = cs;
+		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		return false;
 	}
 
 	Toc = m_CD->GetTOC();
@@ -309,7 +331,9 @@ void CReadThread::CreateCueSheet(void)
 		CString cs;
 		cs.Format(MSG(106),m_CueFileName);
 		m_LogWnd->AddMessage(LOG_ERROR,cs);
-		return;
+		Dlg->m_Message = cs;
+		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		return false;
 	}
 	m_ChdCue=m_CuePath;
 
@@ -318,6 +342,7 @@ void CReadThread::CreateCueSheet(void)
 		cs.Format(MSG(107),m_CuePath);
 		m_LogWnd->AddMessage(LOG_NORMAL,cs);
 	}
+	return true;
 }
 
 void CReadThread::CreateFileName(void)
@@ -593,6 +618,9 @@ bool CReadThread::ReadCD(MSFAddress Start, MSFAddress End,int TrackType,bool all
 				lba = BurstErrorScan(lba,End.GetByLBA(),TrackType,TrackMode);
 				Dlg->ClearReadStatus();
 				m_ErrorCount += lba - ErrorStart;
+			}
+			if(m_ImageFile.HasWriteError()){
+				return false;	//   reported by the caller
 			}
 		} else {
 			//   reading is failure

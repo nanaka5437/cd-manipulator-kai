@@ -27,6 +27,7 @@ CImageFile::CImageFile(void)
 	m_Type = FILE_DATA;
 	m_ImgPos = 0;
 	m_SubPos = 0;
+	m_WriteError = false;
 }
 
 CImageFile::~CImageFile(void)
@@ -49,6 +50,7 @@ bool CImageFile::Open(LPCSTR FileName, int Type)
 	Close();
 	
 	m_Type = Type;
+	m_WriteError = false;
 
 	m_hFile = CreateFile(FileName,GENERIC_READ|GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
 	if(m_hFile == INVALID_HANDLE_VALUE){
@@ -92,7 +94,9 @@ void CImageFile::Close(void)
 		header.data_size = FilePos;
 
 		SetFilePointer(m_hFile,0,NULL,FILE_BEGIN);
-		WriteFile(m_hFile,&header,44,&FilePos,NULL);
+		if(!WriteFile(m_hFile,&header,44,&FilePos,NULL) || FilePos != 44){
+			m_WriteError = true;
+		}
 	}
 
 	if(m_hFile != INVALID_HANDLE_VALUE){
@@ -117,7 +121,9 @@ void CImageFile::Write(BYTE * Buffer)
 	}
 	DWORD wrote;
 	wrote = 0;
-	WriteFile(m_hFile,Buffer,2352,&wrote,NULL);
+	if(!WriteFile(m_hFile,Buffer,2352,&wrote,NULL) || wrote != 2352){
+		m_WriteError = true;
+	}
 }
 
 void CImageFile::WriteSub(BYTE * Buffer)
@@ -125,7 +131,9 @@ void CImageFile::WriteSub(BYTE * Buffer)
 	if(m_hSubFile != INVALID_HANDLE_VALUE){
 		DWORD wrote;
 		wrote = 0;
-		WriteFile(m_hSubFile,Buffer,96,&wrote,NULL);
+		if(!WriteFile(m_hSubFile,Buffer,96,&wrote,NULL) || wrote != 96){
+			m_WriteError = true;
+		}
 	}
 }
 

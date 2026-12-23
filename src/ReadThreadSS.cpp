@@ -112,6 +112,7 @@ DWORD CReadThread::ReadDiscSS(void)
 			if(!ReadCD(msf,Toc->m_Track[track+1].m_MSF,Toc->m_Track[track].m_TrackType,
 			           true,boundaryGuard)){
 				m_ImageFile.Close();
+				CheckImageWritten(m_ImgPath);
 				return 0;
 			}
 			if(Toc->m_Track[track].m_TrackType == TRACKTYPE_DATA){
@@ -129,7 +130,9 @@ DWORD CReadThread::ReadDiscSS(void)
 		m_LogWnd->AddMessage(LOG_INFO,cs);
 	}
 	if(!theSetting.m_TestReadMode){
-		CreateCueSheet();
+		if(!CreateCueSheet()){
+			return 0;
+		}
 		VerifyRedump();
 	}
 	if(m_StopFlag) return 0;

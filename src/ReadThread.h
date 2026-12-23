@@ -43,7 +43,8 @@ protected:
 	BYTE m_PrevIdx;
 	void EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE Frame, BYTE TrackType, BYTE CtlAdr, BYTE SessionNo);
 	bool m_Pregaped[99];
-	void CreateCueSheet(void);
+	bool CreateCueSheet(void);
+	bool CheckImageWritten(LPCSTR FileName);
 	CString m_ImgPath;
 	CString m_CuePath;
 	CString m_ChdCue;
@@ -81,7 +82,8 @@ protected:
 	void DetectReadCommand(void);
 	DWORD BurstErrorScan(DWORD StartLBA, DWORD EndLBA, int TrackType, int TrackMode);
 	DWORD BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType, int TrackMode, BYTE *PQ, int ReadingMethod, int &SubCodeCount);
-	void CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12]);
+	bool m_CCDWriteError;
+	bool CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12]);
 	void CalcSubQCRC(BYTE * SubQ);
 	int ReadAlphaSession(DWORD lbaStart, DWORD lbaEnd, BYTE &LeadInMode, int ReadingMethod);
 };
