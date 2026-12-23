@@ -116,6 +116,70 @@ DWORD CWriteThread::ThreadFunction(void)
 	return RetValue;
 }
 
+//   Detect the sector format of an .iso file from its first 16 bytes and size.
+//   ImageSize is the size it has with 2352 bytes per sector.
+bool CWriteThread::DetectIsoFormat(const BYTE *Header,ULONGLONG FileSize,CString &CueSheet,DWORD &ImageSize,bool &UserDataOnly)
+{
+	const BYTE Sync[12] = {0x00,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x00};
+	const DWORD MaxFrames = 100*60*75;
+	DWORD FrameSize = 2048;
+	int Mode = 1;
+
+	UserDataOnly = true;
+	if(memcmp(Header,Sync,12) == 0){
+		//   raw sectors : must begin at 00:02:00
+		if(Header[12] != 0x00 || Header[13] != 0x02 || Header[14] != 0x00){
+			return false;
+		}
+		Mode = Header[15];
+		if(Mode != 1 && Mode != 2){
+			return false;
+		}
+		FrameSize = 2352;
+		UserDataOnly = false;
+	}
+	if(UserDataOnly && FileSize % FrameSize != 0){
+		return false;
+	}
+	if(FileSize < FrameSize || FileSize / FrameSize > MaxFrames){
+		return false;
+	}
+	//   the rest of each user data only sector is generated while writing
+	CueSheet.Format("  TRACK 1 MODE%d/2352\n   INDEX 1 00:00:00\n",Mode);
+	ImageSize = (DWORD)(FileSize / FrameSize) * 2352;
+	return true;
+}
+
+bool CWriteThread::PrepareIsoFile(CString &CueSheet,DWORD &ImageSize)
+{
+	CWriteProgressDialog *Dlg = (CWriteProgressDialog*)m_ParentWnd;
+	BYTE Header[16];
+	DWORD Low,High,ReadSize;
+	HANDLE hFile;
+	CString cs;
+	bool Valid;
+
+	hFile = CreateFile(m_CueFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+	if(hFile == INVALID_HANDLE_VALUE){
+		ReportSourceReadError(m_CueFileName);
+		return false;
+	}
+	High = 0;
+	Low = GetFileSize(hFile,&High);
+	ReadSize = 0;
+	Valid = ReadFile(hFile,Header,16,&ReadSize,NULL) && ReadSize == 16;
+	CloseHandle(hFile);
+
+	if(!Valid || !DetectIsoFormat(Header,((ULONGLONG)High << 32) | Low,CueSheet,ImageSize,m_UserDataOnly)){
+		cs.Format(MSG(139),(LPCSTR)m_CueFileName);
+		Dlg->m_Message = cs;
+		m_LogWnd->AddMessage(LOG_ERROR,cs);
+		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+		return false;
+	}
+	return true;
+}
+
 DWORD CWriteThread::WriteImage(void)
 {
 	CWriteProgressDialog *Dlg = (CWriteProgressDialog*)m_ParentWnd;
@@ -126,6 +190,7 @@ DWORD CWriteThread::WriteImage(void)
 	Dlg->m_Message = MSG(24);
 	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 
+	m_UserDataOnly = false;
 	if(m_ModeMS){
 		cs.Format("%s : Multi-Session",MSG(137));
 		m_LogWnd->AddMessage(LOG_NORMAL,cs);
@@ -160,27 +225,11 @@ DWORD CWriteThread::WriteImage(void)
 		m_LogWnd->AddMessage(LOG_INFO,cs);
 	} else {
 		if(m_CueFileName.Right(3).MakeLower() == "iso"){
-			DWORD FileSize,ReadSize;
-			HANDLE hFile;
+			DWORD FileSize;
 			CString cueSheet;
-			BYTE ReadBuffer[16];
-			BYTE Header1[16]={0x00,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x00,0x00,0x02,0x00,0x01};
-			BYTE Header2[16]={0x00,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x00,0x00,0x02,0x00,0x02};
 
-			hFile = CreateFile(m_CueFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-			if(hFile == INVALID_HANDLE_VALUE){
+			if(!PrepareIsoFile(cueSheet,FileSize)){
 				return 0;
-			}
-			FileSize = GetFileSize(hFile,NULL);
-			ReadFile(hFile,&ReadBuffer,16,&ReadSize,NULL);
-			CloseHandle(hFile);
-
-			if(memcmp(Header1,ReadBuffer,16) == 0){
-				cueSheet = "  TRACK 1 MODE1/2352\n   INDEX 1 00:00:00\n";
-			} else if(memcmp(Header2,ReadBuffer,16) == 0){
-				cueSheet = "  TRACK 1 MODE2/2352\n   INDEX 1 00:00:00\n";
-			} else {
-				cueSheet = "  TRACK 1 MODE1/2048\n   INDEX 1 00:00:00\n";
 			}
 
 			if(!m_CD->ParseCueSheet(cueSheet,FileSize)){
@@ -197,7 +246,11 @@ DWORD CWriteThread::WriteImage(void)
 				return 0;
 			}
 		}
-		cs.Format(MSG(28),m_CD->GetImageFileName());
+		if(*(m_CD->GetImageFileName()) == '\0'){
+			cs.Format(MSG(28),(LPCSTR)m_CueFileName);
+		} else {
+			cs.Format(MSG(28),m_CD->GetImageFileName());
+		}
 		m_LogWnd->AddMessage(LOG_INFO,cs);
 	}
 	if(m_StopFlag){
@@ -638,6 +691,9 @@ DWORD CWriteThread::WriteImageSubSS(void)
 	HANDLE hFile;
 	CString cs;
 	BYTE Buffer[2352];
+	const DWORD FrameSize = m_UserDataOnly ? 2048 : 2352;
+	CCheckSector edc;
+	MSFAddress msf;
 
 	//            Lead-In                    Pre-Gap   Main Data                 Lead-Out
 	TotalFrames = m_CD->GetLeadInSize() + 150     + m_CD->GetImageFrames() + 90*75;
@@ -707,7 +763,7 @@ DWORD CWriteThread::WriteImageSubSS(void)
 			CloseHandle(hFile);
 			return 0;
 		}
-		if(!ReadFile(hFile,Buffer,2352,&read,NULL) || read != 2352){
+		if(!ReadFile(hFile,Buffer + (m_UserDataOnly ? 16 : 0),FrameSize,&read,NULL) || read != FrameSize){
 			CloseHandle(hFile);
 			if(m_CD->GetImageFileName() == NULL || *(m_CD->GetImageFileName()) == '\0'){
 				ReportSourceReadError(m_CueFileName);
@@ -715,6 +771,10 @@ DWORD CWriteThread::WriteImageSubSS(void)
 				ReportSourceReadError(m_CD->GetImageFileName());
 			}
 			return 0;
+		}
+		if(m_UserDataOnly){
+			msf = i + 150;
+			edc.Mode1Raw(Buffer,msf.Minute,msf.Second,msf.Frame);
 		}
 		if(!m_CD->WriteRaw(Buffer)){
 			CloseHandle(hFile);

@@ -23,7 +23,10 @@ protected:
 	HANDLE m_hThread;
 	DWORD m_ThreadID;
 	bool m_ModeMS;
+	bool m_UserDataOnly;	//   the image has 2048 bytes per sector
+	bool PrepareIsoFile(CString &CueSheet,DWORD &ImageSize);
 public:
+	static bool DetectIsoFormat(const BYTE *Header,ULONGLONG FileSize,CString &CueSheet,DWORD &ImageSize,bool &UserDataOnly);
 	std::atomic<bool> m_StopFlag{false};
 	void StartThread(void);
 	void StopThread(void);
