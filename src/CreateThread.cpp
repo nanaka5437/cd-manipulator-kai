@@ -437,49 +437,34 @@ bool CCreateThread::CreateIso(void)
 
 void CCreateThread::CreateFileName(void)
 {
-	char Buffer[1024];
-	BYTE *p,*q;
-
-	//   create base file name
-	lstrcpy(Buffer,m_FileName);
-	p = (BYTE*)(Buffer + lstrlen(Buffer));
-	while(*p != '.' && p > (BYTE*)Buffer){
-		p--;
+	CString base = m_FileName ? m_FileName : "";
+	int lastSlash = -1;
+	int lastDot = -1;
+	const BYTE *s = (const BYTE*)(LPCSTR)base;
+	for(int i = 0; s[i] != '\0'; ){
+		if((s[i] >= 0x81 && s[i] <= 0x9f) || (s[i] >= 0xe0 && s[i] <= 0xfc)){
+			if(s[i+1] == '\0') break;
+			i += 2;
+			continue;
+		}
+		if(s[i] == '\\' || s[i] == '/'){
+			lastSlash = i;
+		} else if(s[i] == '.'){
+			lastDot = i;
+		}
+		i++;
 	}
-	if(*p == '.'){
-		*p = '\0';
+	if(lastDot > lastSlash){
+		base = base.Left(lastDot);
 	}
 
 	//   create cue file name
-	m_CuePath.Format("%s.cue",Buffer);
-	m_CueFileName = (LPCSTR)m_CuePath;
-
-	q = (BYTE*)((LPCSTR)m_CuePath);
-	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
-			if(q[1] == '\0') break;
-			q += 2;
-			continue;
-		} else if(*q == '\\'){
-			m_CueFileName = (LPCSTR)(q+1);
-		}
-		q++;
-	}
+	m_CuePath.Format("%s.cue",(LPCSTR)base);
+	m_CueFileName = (LPCSTR)m_CuePath + (lastSlash >= 0 ? lastSlash + 1 : 0);
 
 	//   create image file name
-	m_ImgPath.Format("%s.bin",Buffer);
-	m_ImgFileName = (LPCSTR)m_ImgPath;
-	q = (BYTE*)((LPCSTR)m_ImgPath);
-	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
-			if(q[1] == '\0') break;
-			q += 2;
-			continue;
-		} else if(*q == '\\'){
-			m_ImgFileName = (LPCSTR)(q+1);
-		}
-		q++;
-	}
+	m_ImgPath.Format("%s.bin",(LPCSTR)base);
+	m_ImgFileName = (LPCSTR)m_ImgPath + (lastSlash >= 0 ? lastSlash + 1 : 0);
 }
 
 bool CCreateThread::CreateCueSheet(CString &CueSheet)

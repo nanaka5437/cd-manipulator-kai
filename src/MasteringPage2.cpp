@@ -254,8 +254,11 @@ bool CMasteringPage2::AddFile(LPCSTR FileName)
 	sp = FileName;
 	bp = FileName;
 	while(*bp != '\0'){
-		if(*(BYTE*)(bp) >= 0x80){
-			bp++;
+		BYTE ch = *(const BYTE*)bp;
+		if((ch >= 0x81 && ch <= 0x9f) || (ch >= 0xe0 && ch <= 0xfc)){
+			if(bp[1] == '\0') break;
+			bp += 2;
+			continue;
 		} else if(*bp == '\\'){
 			sp = bp + 1;
 		}
@@ -396,8 +399,11 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 			sp = PathName;
 			bp = PathName;
 			while(*bp != '\0'){
-				if(*(BYTE*)(bp) >= 0x80){
-					bp++;
+				BYTE ch = *(const BYTE*)bp;
+				if((ch >= 0x81 && ch <= 0x9f) || (ch >= 0xe0 && ch <= 0xfc)){
+					if(bp[1] == '\0') break;
+					bp += 2;
+					continue;
 				} else if(*bp == '\\'){
 					sp = bp + 1;
 				}
@@ -416,11 +422,17 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 		flag = TRUE;
 		while(flag){
 			if(data.cFileName[0] != '.'){
-				char fullname[1024];
-				GetCurrentDirectory(1024,fullname);
-				lstrcat(fullname,"\\");
-				lstrcat(fullname,data.cFileName);
-				AddFileRec(fullname);
+				DWORD dirLen = GetCurrentDirectory(0,NULL);
+				if(dirLen > 0){
+					CString curDir;
+					LPSTR dirBuf = curDir.GetBuffer(dirLen);
+					DWORD copied = GetCurrentDirectory(dirLen,dirBuf);
+					curDir.ReleaseBuffer(copied);
+					if(copied > 0){
+						CString fullname = curDir + "\\" + data.cFileName;
+						AddFileRec(fullname);
+					}
+				}
 			}
 			flag = FindNextFile(hFind,&data);
 		}

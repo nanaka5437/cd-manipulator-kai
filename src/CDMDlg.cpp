@@ -704,26 +704,32 @@ void CCDMDlg::OnCdDuplicate()
 	}
 
 	if(MessageBox(MSG(81),CONF_MSG,MB_YESNO) == IDYES){
-		char BinFile[512];
-		char SubFile[512];
-		char PreFile[512];
-		char CueFile[512];
-
-		//   create .bin file name
-		lstrcpy(PreFile,Dlg.m_ImageName);
-		lstrcpy(SubFile,Dlg.m_ImageName);
-		lstrcpy(CueFile,Dlg.m_ImageName);
-		lstrcpy(BinFile,Dlg.m_ImageName);
-		lstrcpy(PreFile + lstrlen(BinFile) - 4,".pre");
-		lstrcpy(SubFile + lstrlen(BinFile) - 4,".sub");
-		lstrcpy(CueFile + lstrlen(BinFile) - 4,".cue");
-		lstrcpy(BinFile + lstrlen(BinFile) - 4,".img");
+		CString BaseName = Dlg.m_ImageName;
+		int lastSlash = -1;
+		int lastDot = -1;
+		const BYTE *s = (const BYTE*)(LPCSTR)BaseName;
+		for(int i = 0; s[i] != '\0'; ){
+			if((s[i] >= 0x81 && s[i] <= 0x9f) || (s[i] >= 0xe0 && s[i] <= 0xfc)){
+				if(s[i+1] == '\0') break;
+				i += 2;
+				continue;
+			}
+			if(s[i] == '\\' || s[i] == '/'){
+				lastSlash = i;
+			} else if(s[i] == '.'){
+				lastDot = i;
+			}
+			i++;
+		}
+		if(lastDot > lastSlash){
+			BaseName = BaseName.Left(lastDot);
+		}
 
 		DeleteFile(Dlg.m_ImageName);	//   delete .cdm file
-		DeleteFile(BinFile);			//   delete .img file
-		DeleteFile(SubFile);			//   delete .sub file
-		DeleteFile(PreFile);			//   delete .pre file
-		DeleteFile(CueFile);			//   delete .cue file
+		DeleteFile(BaseName + ".img");	//   delete .img file
+		DeleteFile(BaseName + ".sub");	//   delete .sub file
+		DeleteFile(BaseName + ".pre");	//   delete .pre file
+		DeleteFile(BaseName + ".cue");	//   delete .cue file
 	}
 }
 
