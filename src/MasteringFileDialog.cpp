@@ -223,7 +223,7 @@ void CMasteringFileDialog::OnTrackIso()
 {
 	// TODO : ここにコマンド ハンドラ コードを追加します。
 	if(m_Page1.GetStyle() & 0x10000000){
-		CFileDialog dlg(TRUE,NULL,NULL,OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_ALLOWMULTISELECT,MSG(90));
+		CFileDialog dlg(TRUE,NULL,NULL,OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,MSG(90));
 		char buf[2048];
 		char *p;
 
