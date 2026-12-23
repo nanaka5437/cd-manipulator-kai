@@ -295,12 +295,16 @@ void CIsoCreator::CreateSVD(BYTE *pvd)
 	pvd[0x007] = 02;
 	memset(pvd+0x008,0x20,0x20);
 	{
-		CString cs;
-		CStringW ws;
-
-		cs.Format("%-32s",(LPCSTR)m_VolumeLabel);
-		ws = cs;
-		ByteSwapCopy(pvd+0x28,(LPCWSTR)ws,32);
+		CStringW ws(m_VolumeLabel);
+		for(int i = 0; i < 16; i++){
+			pvd[0x28 + i * 2] = 0x00;
+			pvd[0x28 + i * 2 + 1] = 0x20;
+		}
+		int copyChars = ws.GetLength();
+		if(copyChars > 16) copyChars = 16;
+		if(copyChars > 0){
+			ByteSwapCopy(pvd+0x28,(LPCWSTR)ws,copyChars * 2);
+		}
 	}
 	*((DWORD*)(pvd+0x50)) = m_ImageSize;
 	*((DWORD*)(pvd+0x54)) = LeToBe(m_ImageSize);
@@ -466,7 +470,7 @@ void CIsoCreator::WriteBuffer(BYTE *Buffer, int Size)
 		m_BufferSize = 0;
 	} else {
 		if(m_BufferSize + Size > 2048){
-			memset(m_Buffer+m_BufferSize,0,Size);
+			memset(m_Buffer+m_BufferSize,0,2048-m_BufferSize);
 			m_Writer.WriteHeader(m_Buffer);
 			m_BufferSize = 0;
 		}
@@ -720,7 +724,7 @@ void CIsoCreator::CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD 
 	st.wYear = tmp->tm_year + 1900;
 	st.wMonth = tmp->tm_mon + 1;
 	st.wDay = tmp->tm_mday;
-	st.wDayOfWeek = tmp->tm_wday - 1;
+	st.wDayOfWeek = tmp->tm_wday;
 	st.wHour = tmp->tm_hour;
 	st.wMinute = tmp->tm_min;
 	st.wSecond = tmp->tm_sec;
@@ -857,7 +861,9 @@ void CIsoCreator::CloseReadFile(void)
 	}
 	CloseHandle(m_hFile);
 	m_hFile = INVALID_HANDLE_VALUE;
-	m_ReadingFile = m_ReadingFile->GetNext();
+	if(m_ReadingFile != NULL){
+		m_ReadingFile = m_ReadingFile->GetNext();
+	}
 }
 
 bool CIsoCreator::GetHeaderFrame(BYTE * Buffer)
@@ -898,11 +904,15 @@ bool CIsoCreator::GetFrame(BYTE * Buffer)
 	if(m_hFile == INVALID_HANDLE_VALUE){
 		return false;
 	}
-	ReadFile(m_hFile,m_Buffer,2048,&read,NULL);
+	if(!ReadFile(m_hFile,m_Buffer,2048,&read,NULL)){
+		return false;
+	}
 	if(read == 0 && m_FileFramesWrote > 0){
 		if(OpenReadFile()){
 			read = 0;
-			ReadFile(m_hFile,m_Buffer,2048,&read,NULL);
+			if(!ReadFile(m_hFile,m_Buffer,2048,&read,NULL)){
+				return false;
+			}
 		} else {
 			return false;
 		}
@@ -921,7 +931,7 @@ void CIsoCreator::ByteSwapCopy(void * Buffer, const void * Source, DWORD CopyCou
 	const BYTE *src = (BYTE*)Source;
 	BYTE *dest = (BYTE*)Buffer;
 
-	while(CopyCount > 0){
+	while(CopyCount >= 2){
 		dest[0] = src[1];
 		dest[1] = src[0];
 		CopyCount -= 2;

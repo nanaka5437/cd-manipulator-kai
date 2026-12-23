@@ -74,7 +74,8 @@ void CImageFile::Close(void)
 		DWORD FilePos;
 		struct t_fmt_chunk_wave header;
 
-		FilePos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT) - 44;
+		FilePos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
+		FilePos = (FilePos != INVALID_SET_FILE_POINTER && FilePos >= 44) ? (FilePos - 44) : 0;
 
 		header.riff_id = 'FFIR';
 		header.riff_size = FilePos + 36;
@@ -152,13 +153,19 @@ void CImageFile::SeekFromCurrentPosition(int SeekSectors)
 {
 	if(m_hFile != INVALID_HANDLE_VALUE){
 		DWORD ImgPos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
-		ImgPos = (DWORD)(ImgPos + (SeekSectors * 2352));
-		SetFilePointer(m_hFile,ImgPos,NULL,FILE_BEGIN);
+		if(ImgPos != INVALID_SET_FILE_POINTER){
+			LONGLONG nextPos = (LONGLONG)ImgPos + (LONGLONG)SeekSectors * 2352;
+			if(nextPos < 0) nextPos = 0;
+			SetFilePointer(m_hFile,(LONG)nextPos,NULL,FILE_BEGIN);
+		}
 	}
 	if(m_hSubFile != INVALID_HANDLE_VALUE){
 		DWORD SubPos = SetFilePointer(m_hSubFile,0,NULL,FILE_CURRENT);
-		SubPos = (DWORD)(SubPos + (SeekSectors * 96));
-		SetFilePointer(m_hSubFile,SubPos,NULL,FILE_BEGIN);
+		if(SubPos != INVALID_SET_FILE_POINTER){
+			LONGLONG nextPos = (LONGLONG)SubPos + (LONGLONG)SeekSectors * 96;
+			if(nextPos < 0) nextPos = 0;
+			SetFilePointer(m_hSubFile,(LONG)nextPos,NULL,FILE_BEGIN);
+		}
 	}
 }
 

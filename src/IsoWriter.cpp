@@ -58,6 +58,9 @@ bool CIsoWriter::GetHeaderFrame(BYTE *Buffer)
 	memcpy(Buffer,m_Buffer->Data,2352);
 	p = m_Buffer;
 	m_Buffer = m_Buffer->Next;
+	if(m_Buffer == NULL){
+		m_BufferTail = NULL;
+	}
 	delete p;
 	return true;
 }

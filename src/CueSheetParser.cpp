@@ -25,7 +25,7 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 	if(m_ImageDir.GetLength() > 0 && m_ImageDir[m_ImageDir.GetLength()-1] != '\\'){
 		m_ImageDir += "\\";
 	}
-	for(i=0;i<99;i++){
+	for(i=0;i<100;i++){
 		m_Cue[i].m_Frames = 0x0;
 		m_Cue[i].m_PregapLBA = 0xffffffff;
 		m_Cue[i].m_StartLBA = 0xffffffff;
@@ -153,6 +153,10 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 				}
 				m_ImageSize = GetFileSize(hFile,NULL);
 				CloseHandle(hFile);
+				if(m_ImageSize == INVALID_FILE_SIZE){
+					m_ErrorMessage.Format(MSG(14),m_ImageFile);
+					return false;
+				}
 			}
 		} else {
 			m_ErrorMessage.Format(MSG(15),m_CueLine);
@@ -201,6 +205,10 @@ bool CCueSheetParser::CheckCue(void)
 {
 	int i;
 
+	if(m_TrackCount <= 0 || m_TrackCount > 99){
+		m_ErrorMessage.Format(MSG(16),1);
+		return false;
+	}
 	m_Cue[m_TrackCount].m_StartLBA = m_ImageSize / 2352;
 
 	for(i=0;i<=m_TrackCount;i++){
