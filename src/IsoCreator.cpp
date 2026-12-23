@@ -35,6 +35,8 @@ CIsoCreator::CIsoCreator(void)
 	m_hFile = INVALID_HANDLE_VALUE;
 	m_ReadingFile = NULL;
 	m_FileFramesWrote = 0;
+	m_FileBytesRead = 0;
+	m_ReadError = false;
 #if COPY_PROTECTION
 	m_CopyProtectionSize = 0;
 	m_WroteProtection = 0;
@@ -833,23 +835,48 @@ void CIsoCreator::CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD 
 void CIsoCreator::InitializeReading(void)
 {
 	m_ReadingFile = m_FileList;
+	m_ReadError = false;
+	m_ReadErrorFile.Empty();
 	if(m_hFile != INVALID_HANDLE_VALUE){
 		CloseHandle(m_hFile);
 		m_hFile = INVALID_HANDLE_VALUE;
 	}
 }
 
+void CIsoCreator::SetReadError(void)
+{
+	m_ReadError = true;
+	if(m_ReadingFile != NULL){
+		m_ReadErrorFile = m_ReadingFile->m_Dir->m_RealFileName;
+	}
+}
+
+//   false : no more files, or a source file is unusable (see HasReadError)
 bool CIsoCreator::OpenReadFile(void)
 {
+	DWORD high = 0;
+	DWORD size;
+
+	if(m_ReadError){
+		return false;
+	}
 	CloseReadFile();
 	if(m_ReadingFile == NULL){
 		return false;
 	}
 	m_hFile = CreateFile(m_ReadingFile->m_Dir->m_RealFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 	if(m_hFile == INVALID_HANDLE_VALUE){
+		SetReadError();
+		return false;
+	}
+	//   the directory records and LBAs already depend on the recorded size
+	size = GetFileSize(m_hFile,&high);
+	if(high != 0 || size != m_ReadingFile->m_Dir->m_FileSize){
+		SetReadError();
 		return false;
 	}
 	m_FileFramesWrote = 0;
+	m_FileBytesRead = 0;
 
 	return true;
 }
@@ -900,26 +927,29 @@ void CIsoCreator::CreateZeroSector(BYTE * Buffer)
 bool CIsoCreator::GetFrame(BYTE * Buffer)
 {
 	DWORD read = 0;
+	DWORD want;
 
-	if(m_hFile == INVALID_HANDLE_VALUE){
+	if(m_ReadError || m_hFile == INVALID_HANDLE_VALUE || m_ReadingFile == NULL){
 		return false;
 	}
-	if(!ReadFile(m_hFile,m_Buffer,2048,&read,NULL)){
-		return false;
-	}
-	if(read == 0 && m_FileFramesWrote > 0){
-		if(OpenReadFile()){
-			read = 0;
-			if(!ReadFile(m_hFile,m_Buffer,2048,&read,NULL)){
-				return false;
-			}
-		} else {
+	//   an empty file still occupies one sector
+	if(m_FileFramesWrote > 0 && m_FileBytesRead >= m_ReadingFile->m_Dir->m_FileSize){
+		if(!OpenReadFile()){
 			return false;
 		}
 	}
-	if(read < 2048){
-		memset(m_Buffer+read,0,2048-read);
+	want = m_ReadingFile->m_Dir->m_FileSize - m_FileBytesRead;
+	if(want > 2048){
+		want = 2048;
 	}
+	if(want > 0 && (!ReadFile(m_hFile,m_Buffer,want,&read,NULL) || read != want)){
+		SetReadError();
+		return false;
+	}
+	if(want < 2048){
+		memset(m_Buffer+want,0,2048-want);
+	}
+	m_FileBytesRead += want;
 	m_FileFramesWrote++;
 
 	m_Writer.GenerateData(Buffer,m_Buffer);

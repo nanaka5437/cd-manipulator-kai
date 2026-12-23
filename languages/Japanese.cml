@@ -577,3 +577,4 @@ CD-TEXTは存在しません。
 #Kai.MixedSelectNewCue=新しい吸い出しの保存先（未使用の名前）
 #Kai.MixedSpecifyCue=保存先に新しい .cue ファイル名を指定してください。
 #Kai.MixedSelectRefCue=同じディスクの参照用CUEを選択
+#Kai.SourceReadFailed=元ファイルを読み取れないか、追加後にサイズが変わっています。

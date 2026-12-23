@@ -69,6 +69,7 @@ enum class KaiText
 	MixedSelectNewCue,
 	MixedSpecifyCue,
 	MixedSelectRefCue,
+	SourceReadFailed,
 	Count
 };
 

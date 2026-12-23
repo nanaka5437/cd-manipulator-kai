@@ -21,6 +21,10 @@ protected:
 	HANDLE m_hFile;
 	CFileList *m_ReadingFile;
 	DWORD m_FileFramesWrote;
+	DWORD m_FileBytesRead;
+	bool m_ReadError;
+	CString m_ReadErrorFile;
+	void SetReadError(void);
 	CFileList *ListDirectories(CDirStructure * Dir, CFileList * List, int Level);
 	CFileList *ListFiles(CDirStructure * Dir, CFileList * List);
 	CString m_VolumeLabel;
@@ -52,6 +56,8 @@ public:
 	void InitializeReading(void);
 	bool OpenReadFile(void);
 	void CloseReadFile(void);
+	bool HasReadError(void) const { return m_ReadError; }
+	LPCSTR GetReadErrorFile(void) const { return m_ReadErrorFile; }
 	void ByteSwapCopy(void * Buffer, const void * Source, DWORD CopyCount);
 	DWORD GetCurrentLBA(void);
 	DWORD GetImageSize(void);

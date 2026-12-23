@@ -904,6 +904,18 @@ DWORD CWriteThread::Mastering(void)
 	return RetVal;
 }
 
+void CWriteThread::ReportSourceReadError(LPCSTR FileName)
+{
+	CWriteProgressDialog *Dlg = (CWriteProgressDialog*)m_ParentWnd;
+	CString cs;
+
+	cs = theSetting.m_Lang.Kai(KaiText::SourceReadFailed) + "\n" + FileName;
+	Dlg->m_Message = cs;
+	cs.Replace("\n"," ");
+	m_LogWnd->AddMessage(LOG_ERROR,cs);
+	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+}
+
 DWORD CWriteThread::MasteringSub(void)
 {
 	CWriteProgressDialog *Dlg = (CWriteProgressDialog*)m_ParentWnd;
@@ -1049,6 +1061,10 @@ DWORD CWriteThread::MasteringSub(void)
 					}
 					iso.CloseReadFile();
 				}
+				if(!m_StopFlag && iso.HasReadError()){
+					ReportSourceReadError(iso.GetReadErrorFile());
+					return 0;
+				}
 			} else if(tt == "MODE1/2048"){
 				HANDLE hFileRead;
 				CString FileName;
@@ -1058,13 +1074,18 @@ DWORD CWriteThread::MasteringSub(void)
 				FileName = m_List->GetItemText(i,2);
 				hFileRead = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 				if(hFileRead == INVALID_HANDLE_VALUE){
+					ReportSourceReadError(FileName);
 					return false;
 				}
 				while(1){
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer+16,2048,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer+16,2048,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						return 0;
+					}
 					if(read < 2048){
 						break;
 					}
@@ -1094,13 +1115,18 @@ DWORD CWriteThread::MasteringSub(void)
 				FileName = m_List->GetItemText(i,2);
 				hFileRead = CreateFile(FileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
 				if(hFileRead == INVALID_HANDLE_VALUE){
+					ReportSourceReadError(FileName);
 					return false;
 				}
 				while(1){
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer,2352,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer,2352,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						return 0;
+					}
 					if(read < 2352){
 						break;
 					}
@@ -1159,7 +1185,11 @@ DWORD CWriteThread::MasteringSub(void)
 					if(m_StopFlag){
 						break;
 					}
-					ReadFile(hFileRead,Buffer,2352,&read,NULL);
+					if(!ReadFile(hFileRead,Buffer,2352,&read,NULL)){
+						ReportSourceReadError(FileName);
+						CloseHandle(hFileRead);
+						return 0;
+					}
 					if(read == 2352){
 						if(!m_CD->WriteRaw(Buffer)){
 							Dlg->m_Message = MSG(44);
@@ -1196,7 +1226,11 @@ DWORD CWriteThread::MasteringSub(void)
 					}
 				}
 			} else {
-				m_LogWnd->AddMessage(LOG_INFO,FileName);
+				ReportSourceReadError(FileName);
+				if(hFileRead != INVALID_HANDLE_VALUE){
+					CloseHandle(hFileRead);
+				}
+				return 0;
 			}
 			if(hFileRead != INVALID_HANDLE_VALUE){
 				CloseHandle(hFileRead);
