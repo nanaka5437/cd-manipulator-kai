@@ -300,9 +300,15 @@ void CReadThread::VerifyRedump()
         original.assign(track.bytes,0);
         const int begin=(std::max)(0,at);
         const int end=(std::min)(imageBytes,at+track.bytes);
-        Bytes actual;
-        if (!readBytes(image,begin,end-begin,actual)) return;
-        std::copy(actual.begin(),actual.end(),original.begin()+(begin-at));
+        if (end > begin) {
+            Bytes actual;
+            if (!readBytes(image,begin,end-begin,actual)) {
+                line.Format("Redump: failed to read track %02d from image.",i+1);
+                m_LogWnd->AddMessage(LOG_WARNING,line);
+                return;
+            }
+            std::copy(actual.begin(),actual.end(),original.begin()+(begin-at));
+        }
         if (!sha.matches(original,track.sha1)) mismatches.push_back(i);
     }
     if (m_StopFlag) return;
@@ -320,13 +326,13 @@ void CReadThread::VerifyRedump()
     for (int i:mismatches) {
         const auto& track=tracks[i];
         const int at=track.start+offset;
-        const int first=at/sectorBytes, last=(at+track.bytes+sectorBytes-1)/sectorBytes;
         if (m_StopFlag) break;
-        if (first<starts[1] || last>starts.back()) {
+        if (at<0 || at/sectorBytes<starts[1] || (at+track.bytes+sectorBytes-1)/sectorBytes>starts.back()) {
             line.Format("Redump: skipping track %02d reread (offset extends outside image range)",i+1);
             m_LogWnd->AddMessage(LOG_WARNING,line);
             break;
         }
+        const int first=at/sectorBytes, last=(at+track.bytes+sectorBytes-1)/sectorBytes;
         if (!readBytes(image,at,track.bytes,original)) {
             line.Format("Redump: failed to read track %02d from image for verification",i+1);
             m_LogWnd->AddMessage(LOG_WARNING,line);

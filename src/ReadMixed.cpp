@@ -775,10 +775,21 @@ DWORD CReadThread::ReadMixedDisc() {
     CString part = img+".part", cuePart = cue+".part";
     if (GetFileAttributes(img)!=INVALID_FILE_ATTRIBUTES || GetFileAttributes(cue)!=INVALID_FILE_ATTRIBUTES ||
         GetFileAttributes(cuePart)!=INVALID_FILE_ATTRIBUTES) return fail("Output exists. Choose a new name.");
+    struct PartGuard {
+        CString imgPart, cuePart;
+        bool active = true;
+        ~PartGuard() {
+            if (!active) return;
+            if (!imgPart.IsEmpty()) DeleteFile(imgPart);
+            if (!cuePart.IsEmpty()) DeleteFile(cuePart);
+        }
+    } guard{part, cuePart};
     NewFile image;
     const bool recoverMode1Tail=!hasReference && theSetting.m_RecoverMode1Tail;
-    if (!image.open(part,recoverMode1Tail))
+    if (!image.open(part,recoverMode1Tail)) {
+        guard.active = false;
         return fail("Cannot create new .img.part. Choose a new name.");
+    }
     MixedIO io(*static_cast<CSptiDriver*>(m_CD->GetAspiCtrl()),*this,dlg,image,int(tracks.size()),end,recoverMode1Tail);
     dlg.m_Progress.SetRange(0,100);
     m_LogWnd->AddMessage(LOG_INFO,hasReference ? "PCE-CD: reference layout" : "PCE-CD: disc layout");
@@ -803,7 +814,12 @@ DWORD CReadThread::ReadMixedDisc() {
     if (m_StopFlag) return 0;
     if (!out.open(cuePart) || !out.write(contents.data(),DWORD(contents.size())) || !out.finish())
         return fail("Cannot save complete CUE.");
-    if (!MoveFile(part,img) || !MoveFile(cuePart,cue)) return fail("Cannot publish IMG/CUE. Check output directory.");
+    if (!MoveFile(part,img)) return fail("Cannot publish IMG/CUE. Check output directory.");
+    if (!MoveFile(cuePart,cue)) {
+        if (!MoveFile(img,part)) DeleteFile(img);
+        return fail("Cannot publish IMG/CUE. Check output directory.");
+    }
+    guard.active = false;
     m_CuePath=cue;
     m_ChdCue=cue;
     if (m_CreateChdAfterRead && std::any_of(tracks.begin(),tracks.end(),[](const mixed::Track& track) {

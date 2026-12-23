@@ -181,6 +181,13 @@ void CReadThread::CreateChd()
             // verified copy, sourceCue refers to the pair in that folder.
             const CStringW image=sourceCue.Left(sourceCue.GetLength()-4)+L".img";
             if (DeleteFileW(image) && DeleteFileW(sourceCue)) {
+                const int slash = sourceCue.ReverseFind(L'\\');
+                if (slash > 0) {
+                    const CStringW dir = sourceCue.Left(slash);
+                    if (dir.Right(9).CompareNoCase(L"-verified") == 0) {
+                        RemoveDirectoryW(dir);
+                    }
+                }
                 message+="\n"+lang.Kai(KaiText::ChdSourceDeleted);
             } else {
                 severity=LOG_WARNING;

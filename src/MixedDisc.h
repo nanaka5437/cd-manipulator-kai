@@ -61,6 +61,7 @@ inline bool reference(std::istream& in, std::vector<Track>& tracks, std::string&
         if (key == "FILE") {
             if (!name.empty() || n != -1 || !(row >> std::ws) || row.get() != '"' ||
                 !std::getline(row, name, '"') || name.empty() ||
+                name == "." || name == ".." ||
                 hasPathSeparatorCp932(name) ||
                 !(row >> a) || a != "BINARY") return false;
         } else if (key == "TRACK") {
