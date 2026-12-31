@@ -280,5 +280,17 @@ void CLogWindow::DumpSystemVersion(void)
 	}
 
 	cs.Format("%s",VersionTable[i]);
+	if(i == 7){
+		//   GetVersionEx does not report versions above 6.2 without a manifest
+		typedef LONG (WINAPI *tRtlGetVersion)(OSVERSIONINFOW *);
+		tRtlGetVersion GetRealVersion;
+		OSVERSIONINFOW ver;
+
+		GetRealVersion = (tRtlGetVersion)GetProcAddress(GetModuleHandle("ntdll.dll"),"RtlGetVersion");
+		ver.dwOSVersionInfoSize = sizeof(ver);
+		if(GetRealVersion != NULL && GetRealVersion(&ver) == 0){
+			cs.Format("Windows NT %lu.%lu (Build %lu)",ver.dwMajorVersion,ver.dwMinorVersion,ver.dwBuildNumber);
+		}
+	}
 	AddMessage(LOG_INFO,cs);
 }
