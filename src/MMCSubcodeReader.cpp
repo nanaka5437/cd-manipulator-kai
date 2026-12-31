@@ -19,6 +19,7 @@ CMMCSubcodeReader::CMMCSubcodeReader(void)
 
 	m_Aspi = NULL;
 	m_TransBCD = false;
+	m_SRB_Status = 0;
 	m_SK = 0;
 	m_ASC = 0;
 	m_ASCQ = 0;
@@ -87,6 +88,7 @@ bool CMMCSubcodeReader::ReadRaw16(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];
@@ -148,6 +150,7 @@ bool CMMCSubcodeReader::ReadCD16(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];
@@ -209,6 +212,7 @@ bool CMMCSubcodeReader::ReadCDDA16(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];
@@ -272,6 +276,7 @@ bool CMMCSubcodeReader::ReadRaw96(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];
@@ -336,6 +341,7 @@ bool CMMCSubcodeReader::ReadCD96(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];
@@ -399,6 +405,7 @@ bool CMMCSubcodeReader::ReadCDDA96(MSFAddress Address, BYTE * Buffer)
 		return true;
 	}
 
+	m_SRB_Status = cmd.SRB_Status;
 	m_SK = cmd.SenseArea[2] & 0x0f;
 	m_ASC = cmd.SenseArea[12];
 	m_ASCQ = cmd.SenseArea[13];

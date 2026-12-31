@@ -20,6 +20,7 @@ protected:
 	CCDWriter m_Writer;
 	CMMCReader m_Reader;
 	CMMCSubcodeReader m_SubReader;
+	bool m_LastReadSub;		//   the last sector was read by m_SubReader
 public:
 	bool ReadTOC(void);
 	TableOfContents *GetTOC(void);

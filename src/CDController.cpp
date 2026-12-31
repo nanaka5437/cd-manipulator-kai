@@ -9,6 +9,7 @@
 CCDController::CCDController(void)
 {
 	m_Aspi = NULL;
+	m_LastReadSub = false;
 	InitializeAspi();
 }
 
@@ -61,6 +62,7 @@ bool CCDController::GetDriveName(CString & String)
 
 bool CCDController::ReadCDRaw(MSFAddress MSF, BYTE * Buffer)
 {
+	m_LastReadSub = false;
 	if(!m_Reader.ReadCDRaw(MSF,(LPSTR)Buffer)){
 		return false;
 	}
@@ -71,6 +73,7 @@ bool CCDController::ReadCDRaw(MSFAddress MSF, BYTE * Buffer)
 
 bool CCDController::ReadCDAudio(MSFAddress MSF, BYTE * Buffer)
 {
+	m_LastReadSub = false;
 	if(theSetting.m_ReadAudioMethod == 0){
 		if(m_Reader.ReadCD_D8(MSF,(LPSTR)Buffer)){
 			return true;
@@ -126,6 +129,9 @@ void CCDController::SetSpeed(BYTE ReadSpeed, BYTE WriteSpeed)
 
 DWORD CCDController::GetErrorStatus(void)
 {
+	if(m_LastReadSub){
+		return m_SubReader.m_SRB_Status | (m_SubReader.m_SK << 24) | (m_SubReader.m_ASC << 16) | (m_SubReader.m_ASCQ << 8);
+	}
 	return m_Reader.m_SRB_Status | (m_Reader.m_SK << 24) | (m_Reader.m_ASC << 16) | (m_Reader.m_ASCQ << 8);
 }
 
@@ -141,6 +147,7 @@ bool CCDController::SetErrorCorrectMode(bool CorrectFlag)
 
 bool CCDController::ReadRawSub(MSFAddress & MSF, BYTE * Buffer, int Method)
 {
+	m_LastReadSub = true;
 	if(Method == 0){
 		return m_SubReader.ReadRaw96(MSF,Buffer);
 	} else if(Method == 1){
