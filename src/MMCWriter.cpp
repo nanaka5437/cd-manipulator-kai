@@ -317,6 +317,13 @@ int CMMCWriter::TestUnitReady(void)
 		m_SK = cmd.SenseArea[2] & 0x0f;
 		m_ASC = cmd.SenseArea[12];
 		m_ASCQ = cmd.SenseArea[13];
+		if(m_SK == 6){
+			return 2;		//   unit attention : reported only once
+		}
+		if(m_SK == 2 && m_ASC == 0x04 &&
+			(m_ASCQ == 0x01 || m_ASCQ == 0x04 || m_ASCQ == 0x07 || m_ASCQ == 0x08)){
+			return 2;		//   becoming ready, or format/operation/long write in progress
+		}
 		return 1;		//   bad status
 	}
 

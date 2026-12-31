@@ -58,6 +58,7 @@ protected:
 	void GenerateZeroAreaLeadIn(BYTE * Buffer, DWORD lba);
 	void Scramble(BYTE * Buffer);
 	void Sub16To96(BYTE * Buffer);
+	void WaitForReady(void);
 public:
 	void ForceScramble(BYTE * Buffer);
 	void Initialize(CAspi * aspi);
