@@ -245,7 +245,13 @@ bool CCreateThread::CreateIso(void)
 	}
 
 	//            Lead-In                    Pre-Gap   Main Data       Lead-Out
-	TotalFrames = (m_TotalFrames > 0) ? m_TotalFrames : 1;
+	TotalFrames = m_TotalFrames;
+	if(m_TrackList->GetItemCount() == 1 && m_TrackList->GetItemData(0) == 0){
+		TotalFrames += 150;		//   post gap at only data track image
+	}
+	if(TotalFrames == 0){
+		TotalFrames = 1;
+	}
 	CurrentFrames = 0;
 	Percent = 0;
 
