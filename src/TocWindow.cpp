@@ -283,7 +283,7 @@ void CTocWindow::OnFileSavetxt()
 			Size		= m_View.GetItemText(i,5);
 			DigitalCopy = m_View.GetItemText(i,6);
 			Emphasis	= m_View.GetItemText(i,7);
-			fprintf(fp,"%02d %5s %8s %8s %8s %13s %4s %s\n",i,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
+			fprintf(fp,"%02d %5s %8s %8s %8s %13s %4s %s\n",i+1,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
 		}
 		fclose(fp);
 	}
@@ -324,7 +324,7 @@ void CTocWindow::OnFileSavehtml()
 			DigitalCopy = m_View.GetItemText(i,6);
 			Emphasis	= m_View.GetItemText(i,7);
 			fprintf(fp,"<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n",
-				i,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
+				i+1,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
 		}
 		fprintf(fp,"</table>\n</body>\n</html>\n");
 		fclose(fp);
@@ -361,7 +361,7 @@ void CTocWindow::OnFileSavecsv()
 			Size		= m_View.GetItemText(i,5);
 			DigitalCopy = m_View.GetItemText(i,6);
 			Emphasis	= m_View.GetItemText(i,7);
-			fprintf(fp,"\"%d\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",i,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
+			fprintf(fp,"\"%d\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",i+1,TrackType,Start,Length,Gap,Size,DigitalCopy,Emphasis);
 		}
 		fclose(fp);
 	}
