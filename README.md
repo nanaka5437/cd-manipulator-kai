@@ -64,6 +64,14 @@ ctest --test-dir build -C Release --output-on-failure
 python tools/package-release.py --kai-dir dist --mame-bin mame0287b_x64.exe --out build/release
 ```
 
+## chdmanをソースからビルドする
+
+GitHub Actionsの「Build chdman」(`.github/workflows/build-chdman.yml`)は、MAME 0.287の公式ソースからWindows x64版の `chdman.exe` をビルドします。Actionsタブで選び、「Run workflow」で実行します。このワークフローを変更するPRでも自動で実行します。
+
+ビルド後にテスト用のCHDを作成、検査、展開し、元のデータと一致することを確認します。成功すると、実行結果のページの「Artifacts」から `chdman-0.287-windows-x64` をダウンロードできます。`chdman.exe` のほか、ライセンス文書と、ソースのコミットやSHA-256を書いた `BUILD-INFO.txt` が入っています。
+
+ビルド環境が公式版と異なるため、SHA-256は公式バイナリと一致しません。`tools/package-release.py` は公式バイナリだけを受け付けるので、配布用ZIPにはこれまでどおり公式バイナリを使います。
+
 ## リリースの手順
 
 1. `src/CDMVersion.h` のバージョン表記と [更新履歴](CHANGELOG.md) を揃えます。
