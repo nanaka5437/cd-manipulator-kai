@@ -13,6 +13,7 @@ public:
 protected:
 	CCheckSector m_EDC;
 	CString m_ErrorMessage;
+	BYTE * FindEntry(int Session, BYTE Point);
 	int GetPrivateProfileHex(LPCSTR AppName , LPCSTR KeyName, int DefValue, LPCSTR FileName);
 	BYTE m_Entry[2200];
 	int m_EntryCount;
@@ -57,6 +58,7 @@ public:
 	bool ParseFile(LPCSTR FileName);
 	int GetSessionCount(void);
 	void ResetGenerator(DWORD StartLBA, int SubcodeType,int SessionNo);
+	bool CheckPositions(void);
 	void CalcPositions(DWORD LeadInLBA);
 	BYTE * GenerateLeadIn(void);
 	void CalcCRC(BYTE * Buffer);
