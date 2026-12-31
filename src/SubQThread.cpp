@@ -200,6 +200,7 @@ bool CSubQThread::AnalyzeMethod0(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 		if(!ReadSector(msf,Buffer)){
 			CString cs;
 			cs.Format("%02d:%02d.%02d %s",msf.Minute,msf.Second,msf.Frame,MSG(131));
+			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			return false;
 		}
 		if((Sub[0] & 0x0f) == 0x01){
@@ -289,6 +290,7 @@ bool CSubQThread::AnalyzeMethod1(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 		if(!ReadSector(msf,Buffer)){
 			CString cs;
 			cs.Format("%02d:%02d.%02d %s",msf.Minute,msf.Second,msf.Frame,MSG(131));
+			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			return false;
 		}
 		if((Sub[0] & 0x0f) == 0x01){
@@ -360,6 +362,7 @@ bool CSubQThread::AnalyzeMethod2(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 		if(!ReadSector(msf,Buffer)){
 			CString cs;
 			cs.Format("%02d:%02d.%02d %s",msf.Minute,msf.Second,msf.Frame,MSG(131));
+			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			return false;
 		}
 		if((Sub[0] & 0x0f) == 0x01){
