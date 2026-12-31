@@ -115,6 +115,7 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 				if(TrackData[0] > 1){	//   もしセッション２以降なら、前セッションの最後を指定
 					Toc.m_Track[MaxTrack].m_EndMSF = EndOfDisk;
 					SetEndFlag = 0;
+					PrevType = 0xff;		//   no gap to the previous session
 				}
 				EndOfDisk.Minute	= TrackData[ 8];
 				EndOfDisk.Second	= TrackData[ 9];
