@@ -336,9 +336,69 @@ void CSubcodeGeneratorMS::ResetGenerator(DWORD StartLBA, int SubcodeType, int Se
 	m_CurrentSession = SessionNo;
 }
 
+//   first entry of the session with this point. Point 0 : first track
+BYTE * CSubcodeGeneratorMS::FindEntry(int Session, BYTE Point)
+{
+	int i;
+	BYTE *toc;
+
+	for(i=0;i<m_EntryCount;i++){
+		toc = m_Entry + 11*i;
+		if(toc[0] != Session){
+			continue;
+		}
+		if(Point == 0){
+			//   points of ADR 5 entries are not track numbers
+			if((toc[1] & 0x0f) == 1 && toc[3] >= 1 && toc[3] <= 99){
+				return toc;
+			}
+		} else if(toc[3] == Point){
+			return toc;
+		}
+	}
+	return NULL;
+}
+
+//   false : the sessions cannot be written, see GetErrorMessage
+bool CSubcodeGeneratorMS::CheckPositions(void)
+{
+	int session;
+	bool Valid;
+
+	Valid = true;
+	for(session=1;session<=m_SessionCount && Valid;session++){
+		if(FindEntry(session,0) == NULL || FindEntry(session,0xa2) == NULL){
+			Valid = false;
+		}
+		if(session > 1 && FindEntry(session-1,0xb0) == NULL){
+			Valid = false;
+		}
+	}
+
+	if(Valid){
+		CalcPositions(0);
+		for(session=0;session<m_SessionCount;session++){
+			//   the writer counts up from each position to the next one
+			if(m_LeadInLBA[session] > m_PregapLBA[session] || m_PregapLBA[session] > m_MainDataLBA[session]){
+				Valid = false;
+			}
+			//   the image size is used instead of the lead-out if it is abnormal
+			if(!m_AbnormalImageSize && m_MainDataLBA[session] >= m_LeadOutLBA[session]){
+				Valid = false;
+			}
+		}
+	}
+
+	if(!Valid){
+		m_ErrorMessage = "Invalid CCD disc layout.";
+	}
+	return Valid;
+}
+
+//   call CheckPositions before this
 void CSubcodeGeneratorMS::CalcPositions(DWORD LeadInLBA)
 {
-	int session,i;
+	int session;
 	BYTE *toc;
 
 	m_LeadInLBA[0] = LeadInLBA;
@@ -348,12 +408,9 @@ void CSubcodeGeneratorMS::CalcPositions(DWORD LeadInLBA)
 	if(m_LeadIn > 404849){
 		m_LeadIn = 450000 + m_LeadIn;
 	}
-	for(i=0;i<m_EntryCount;i++){
-		toc = m_Entry + 11*i;
-		if(toc[0] == 1 && toc[3] == 0xa2){
-			m_LeadOutLBA[0] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
-			break;
-		}
+	toc = FindEntry(1,0xa2);
+	if(toc != NULL){
+		m_LeadOutLBA[0] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
 	}
 
 	for(session=1;session<m_SessionCount;session++){
@@ -362,26 +419,17 @@ void CSubcodeGeneratorMS::CalcPositions(DWORD LeadInLBA)
 		} else {
 			m_LeadInLBA[session] = m_LeadOutLBA[session-1] + 30 * 75;	//   30 sec lead-out
 		}
-		for(i=0;i<m_EntryCount;i++){
-			toc = m_Entry + 11*i;
-			if(toc[0] == session && toc[3] == 0xb0){
-				m_PregapLBA[session] = (toc[4] * 60 + toc[5]) * 75 + toc[6];
-				break;
-			}
+		toc = FindEntry(session,0xb0);
+		if(toc != NULL){
+			m_PregapLBA[session] = (toc[4] * 60 + toc[5]) * 75 + toc[6];
 		}
-		for(i=0;i<m_EntryCount;i++){
-			toc = m_Entry + 11*i;
-			if(toc[0] == session+1 && toc[3] <= 100){
-				m_MainDataLBA[session] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
-				break;
-			}
+		toc = FindEntry(session+1,0);
+		if(toc != NULL){
+			m_MainDataLBA[session] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
 		}
-		for(i=0;i<m_EntryCount;i++){
-			toc = m_Entry + 11*i;
-			if(toc[0] == session+1 && toc[3] == 0xa2){
-				m_LeadOutLBA[session] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
-				break;
-			}
+		toc = FindEntry(session+1,0xa2);
+		if(toc != NULL){
+			m_LeadOutLBA[session] = (toc[8] * 60 + toc[9]) * 75 + toc[10];
 		}
 	}
 

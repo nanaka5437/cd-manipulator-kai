@@ -212,7 +212,7 @@ DWORD CWriteThread::WriteImage(void)
 	m_LogWnd->AddMessage(LOG_INFO,cs);
 	PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 	if(m_ModeMS){
-		if(!m_SubMS.ParseFile(m_CueFileName)){
+		if(!m_SubMS.ParseFile(m_CueFileName) || !m_SubMS.CheckPositions()){
 			Dlg->m_Message = m_SubMS.GetErrorMessage();
 			m_LogWnd->AddMessage(LOG_ERROR,m_SubMS.GetErrorMessage());
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
