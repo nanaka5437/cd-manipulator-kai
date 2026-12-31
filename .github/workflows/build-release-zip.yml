@@ -56,7 +56,8 @@ jobs:
           mkdir -p dist download
           cp build/Release/CdManipulatorKai.exe dist/
           curl -fsSL --retry 3 -o download/help.zip "$HELP_URL"
-          unzip -q -j download/help.zip CdManipulator.chm -d dist
+          python -m zipfile -e download/help.zip download/help
+          cp download/help/CdManipulator.chm dist/
           echo "$HELP_SHA256 *dist/CdManipulator.chm" | sha256sum -c -
           curl -fsSL --retry 3 -o download/mame.exe "$MAME_URL"
 
@@ -67,15 +68,18 @@ jobs:
         run: |
           version=$(sed -n 's/^#define APP_VERSION "\([^"]*\)".*/\1/p' src/CDMVersion.h)
           zip="CD-Manipulator-Kai-$version-windows-x64.zip"
-          unzip -q "build/release/$zip" -d build/check
+          python -m zipfile -e "build/release/$zip" build/check
+          same() {
+            test "$(sha256sum < "$1")" = "$(sha256sum < "$2")" || { echo "::error::$1 is not the expected file"; exit 1; }
+          }
 
           cd build/check
-          cmp CdManipulatorKai.exe ../Release/CdManipulatorKai.exe
+          same CdManipulatorKai.exe ../Release/CdManipulatorKai.exe
           exe=$(powershell -NoProfile -Command "(Get-Item CdManipulatorKai.exe).VersionInfo.ProductVersion" | tr -d '\r')
           echo "Version of the program: $exe"
           test "$exe" = "$version"
           for name in Japanese.cml English.cml copier.cml; do
-            cmp "$name" "../../languages/$name"
+            same "$name" "../../languages/$name"
           done
           ./chdman.exe help > ../chdman.txt || true
           head -n 1 ../chdman.txt
