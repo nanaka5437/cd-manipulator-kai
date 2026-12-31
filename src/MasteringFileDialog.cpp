@@ -280,6 +280,11 @@ void CMasteringFileDialog::OnBnClickedCreateIso()
 		MessageBox(MSG(92),CONF_MSG);
 		return;
 	}
+	//   a data track can be added after 99 audio tracks
+	if(m_TrackList->GetItemCount() > 99){
+		MessageBox(MSG(87),WARNING_MSG);
+		return;
+	}
 
 	SetWindowPos(&wndNoTopMost,0,0,0,0,SWP_NOMOVE | SWP_NOSIZE);
 	if(Dlg.DoModal() == IDOK && ConfirmOverwrite(Dlg.GetPathName())){
@@ -301,6 +306,11 @@ void CMasteringFileDialog::OnBnClickedWriting()
 
 	if(m_TrackList->GetItemCount() == 0){
 		MessageBox(MSG(93),CONF_MSG);
+		return;
+	}
+	//   a data track can be added after 99 audio tracks
+	if(m_TrackList->GetItemCount() > 99){
+		MessageBox(MSG(87),WARNING_MSG);
 		return;
 	}
 
