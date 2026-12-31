@@ -67,6 +67,10 @@ void CEraseDialog::OnBnClickedCancel()
 void CEraseDialog::OnBnClickedOk()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
+	//   the hidden default button still receives the Enter key
+	if(InterlockedCompareExchange(&m_Running, 0, 0) != 0){
+		return;
+	}
 	OnOK();
 }
 
