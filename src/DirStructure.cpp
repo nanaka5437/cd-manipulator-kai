@@ -275,7 +275,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			a.Format(MSG(148),OldName);
 			b.Format(MSG(149),p->m_ImageFileName);
 			cs.Format("%s\n%s\n%s",MSG(147),a,b);
-			if(ParentWnd != NULL){
+			if(theSetting.m_Mastering_NotifyTruncated && ParentWnd != NULL){
 				ParentWnd->MessageBox(cs,theSetting.m_Lang.m_Str[5],MB_OK);
 			}
 		}
