@@ -41,5 +41,6 @@ public:
 //	DWORD CalcRecordTableSize(int TypeFlag);
 //	DWORD CalcRecordTableSectors(int TypeFlag);
 	void Clear(void);
-	void TruncSJIS(LPSTR String);
+	static void TruncSJIS(LPSTR String);
+	static CString LeftSJIS(const CString &String,int Length);
 };

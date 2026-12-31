@@ -208,7 +208,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 		if(p->m_ImageFileNameShort.GetLength() > 8){
 			int i;
 			for(i=0;i<10;i++){
-				NewName.Format("%s~%d",(LPCSTR)p->m_ImageFileNameShort.Left(6),i);
+				NewName.Format("%s~%d",(LPCSTR)LeftSJIS(p->m_ImageFileNameShort,6),i);
 				if(SearchNameShort(NewName) == NULL){
 					p->m_ImageFileNameShort = NewName;
 					break;
@@ -216,7 +216,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			}
 			if(i >= 10){
 				for(i=0;i<100;i++){
-					NewName.Format("%s~%02d",(LPCSTR)p->m_ImageFileNameShort.Left(5),i);
+					NewName.Format("%s~%02d",(LPCSTR)LeftSJIS(p->m_ImageFileNameShort,5),i);
 					if(SearchNameShort(NewName) == NULL){
 						p->m_ImageFileNameShort = NewName;
 						break;
@@ -225,7 +225,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			}
 			if(i >= 100){
 				for(i=0;i<10000;i++){
-					NewName.Format("%s~%04d",(LPCSTR)p->m_ImageFileNameShort.Left(3),i);
+					NewName.Format("%s~%04d",(LPCSTR)LeftSJIS(p->m_ImageFileNameShort,3),i);
 					if(SearchNameShort(NewName) == NULL){
 						p->m_ImageFileNameShort = NewName;
 						break;
@@ -299,7 +299,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 		if(file.GetLength() > 8 || ext.GetLength() > 4){
 			int i;
 			for(i=0;i<10;i++){
-				NewName.Format("%s~%d%s",(LPCSTR)file.Left(6),i,ext.Left(4));
+				NewName.Format("%s~%d%s",(LPCSTR)LeftSJIS(file,6),i,(LPCSTR)LeftSJIS(ext,4));
 				if(SearchNameShort(NewName) == NULL){
 					p->m_ImageFileNameShort = NewName;
 					break;
@@ -307,7 +307,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			}
 			if(i >= 10){
 				for(i=0;i<100;i++){
-					NewName.Format("%s~%02d%s",(LPCSTR)file.Left(5),i,ext.Left(4));
+					NewName.Format("%s~%02d%s",(LPCSTR)LeftSJIS(file,5),i,(LPCSTR)LeftSJIS(ext,4));
 					if(SearchNameShort(NewName) == NULL){
 						p->m_ImageFileNameShort = NewName;
 						break;
@@ -316,7 +316,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			}
 			if(i >= 100){
 				for(i=0;i<10000;i++){
-					NewName.Format("%s~%04d%s",(LPCSTR)file.Left(3),i,ext.Left(4));
+					NewName.Format("%s~%04d%s",(LPCSTR)LeftSJIS(file,3),i,(LPCSTR)LeftSJIS(ext,4));
 					if(SearchNameShort(NewName) == NULL){
 						p->m_ImageFileNameShort = NewName;
 						break;
@@ -346,7 +346,7 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			}
 			ext = q;
 			if(ext.GetLength() > 58){
-				ext = ext.Left(58);
+				ext = LeftSJIS(ext,58);
 			}
 			int cut = 64 - ext.GetLength();
 			if(cut < 0) cut = 0;
@@ -514,6 +514,17 @@ void CDirStructure::Clear(void)
 	m_FileListTail = NULL;
 	m_Next = NULL;
 	m_IsDirectory = false;
+}
+
+//   the first Length bytes without half of a double-byte character
+CString CDirStructure::LeftSJIS(const CString &String,int Length)
+{
+	CString Result;
+
+	Result = String.Left(Length);
+	TruncSJIS(Result.GetBuffer());
+	Result.ReleaseBuffer();
+	return Result;
 }
 
 void CDirStructure::TruncSJIS(LPSTR String)
