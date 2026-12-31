@@ -899,7 +899,8 @@ bool CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
 	//   set maindata
 	for(Entry = 0;Entry < EntryCount;Entry++){
 		p = Toc->m_RawTOC + 4 + Entry * 11;
-		if(p[3] >= 1 && p[3] <= Toc->m_LastTrack && p[3] < 100){
+		//   points of ADR 5 entries are not track numbers
+		if((p[1] & 0xf0) == 0x10 && p[3] >= 1 && p[3] <= Toc->m_LastTrack && p[3] < 100){
 			p[ 8] = Toc->m_Track[p[3] - 1].m_MSF.Minute;
 			p[ 9] = Toc->m_Track[p[3] - 1].m_MSF.Second;
 			p[10] = Toc->m_Track[p[3] - 1].m_MSF.Frame;
@@ -955,7 +956,7 @@ bool CReadThread::CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12])
 		}
 		cs.Format("TRACK %d",Track+1);
 		if(Toc->m_Track[Track].m_TrackType != TRACKTYPE_AUDIO){
-			Mode = LeadInMode[Session-1];
+			Mode = (Toc->m_Track[Track].m_TrackType == TRACKTYPE_DATA_2) ? 2 : 1;
 		}
 		WriteCCDInt(cs,"MODE",Mode);
 		if(ISRC[Track][0] != 0){
