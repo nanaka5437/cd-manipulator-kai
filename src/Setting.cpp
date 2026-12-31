@@ -85,6 +85,15 @@ int CSetting::ReadInt(LPCSTR lpAppName, LPCSTR lpKeyName, int DefaultValue)
 	return GetPrivateProfileInt(lpAppName,lpKeyName,DefaultValue,m_SettingFile);
 }
 
+//   DefaultValue is also used if the value is not in Min..Max
+int CSetting::ReadIntRange(LPCSTR lpAppName, LPCSTR lpKeyName, int DefaultValue, int Min, int Max)
+{
+	int Value;
+
+	Value = ReadInt(lpAppName,lpKeyName,DefaultValue);
+	return (Value < Min || Value > Max) ? DefaultValue : Value;
+}
+
 void CSetting::ReadString(LPCSTR lpAppName, LPCSTR lpKeyName, LPCSTR DefaultValue, CString &String)
 {
 	char Buffer[1024];
@@ -132,7 +141,7 @@ void CSetting::Load(void)
 	m_ShowLogWnd = ReadInt("General","LogWindow",0);
 	m_ShowTocWnd = ReadInt("General","TOCWindow",1);
 	m_Speed_SubQ = ReadInt("General","SubQSpeed",0xff);
-	m_PriorityClass = ReadInt("General","PriorityClass",0);
+	m_PriorityClass = ReadIntRange("General","PriorityClass",0,0,2);
 	m_UseSPTI = ReadInt("General","UseSPTI",1);
 
 	m_MainDlgPos.x = ReadInt("General","MainDlgX",100);
@@ -172,14 +181,14 @@ void CSetting::Load(void)
 	m_AutoDetectMethod = IntToBool(ReadInt("ReadSetting","AutoDetectCommand",1));
 	m_Speed_Audio = ReadInt("ReadSetting","AudioSpeed",0xff);
 	m_Speed_Data = ReadInt("ReadSetting","DataSpeed",0xff);
-	m_ReadAudioMethod = ReadInt("ReadSetting","ReadCommand",1);
-	m_SubQMethod = ReadInt("ReadSetting","SubQMethod",0);
+	m_ReadAudioMethod = ReadIntRange("ReadSetting","ReadCommand",1,0,10);
+	m_SubQMethod = ReadIntRange("ReadSetting","SubQMethod",0,0,2);
 	m_AnalyzeSubQ = IntToBool(ReadInt("ReadSetting","AnalyzeSubQ",0));
 	m_BurstErrorScan = ReadInt("ReadSetting","BurstErrorScan",0);
 //	m_MultiSession = ReadInt("ReadSetting","MultiSession",0);
 	m_AnalyzePregap = ReadInt("ReadSetting","AnalyzePregap",0);
 	m_ExtSetting_Read = ReadInt("ReadSetting","ExtendedSettings",0);
-	m_ReadEngine = ReadInt("ReadSetting","Engine",0);
+	m_ReadEngine = ReadIntRange("ReadSetting","Engine",0,0,3);
 
 	//   write setting
 	m_Write_BurnProof = ReadInt("WriteSetting","BurnProof",1);
@@ -187,10 +196,10 @@ void CSetting::Load(void)
 	m_Write_TestMode = ReadInt("WriteSetting","TestMode",0);
 	m_Write_Opc = ReadInt("WriteSetting","PowerCalibration",1);
 	m_Write_CheckDrive = ReadInt("WriteSetting","CheckDrive",1);
-	m_Write_WritingMode = ReadInt("WriteSetting","WritingMode",0);
+	m_Write_WritingMode = ReadIntRange("WriteSetting","WritingMode",0,0,3);
 	m_Write_AutoDetectMethod = ReadInt("WriteSetting","AutoDetectCommand",1);
 	m_Write_Speed = ReadInt("WriteSetting","Speed",255);
-	m_Write_Buffer = ReadInt("WriteSetting","Buffer",15);
+	m_Write_Buffer = ReadIntRange("WriteSetting","Buffer",15,5,27);
 	m_ExtSetting_Write = ReadInt("WriteSetting","ExtendedSettings",0);
 
 	{

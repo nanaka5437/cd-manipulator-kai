@@ -77,6 +77,7 @@ protected:
 	void WriteInt(LPCSTR lpAppName, LPCSTR lpKeyName, int Value);
 	void WriteString(LPCSTR lpAppName, LPCSTR lpKeyName, LPCSTR Value);
 	int ReadInt(LPCSTR lpAppName, LPCSTR lpKeyName, int DefaultValue);
+	int ReadIntRange(LPCSTR lpAppName, LPCSTR lpKeyName, int DefaultValue, int Min, int Max);
 	void ReadString(LPCSTR lpAppName, LPCSTR lpKeyName, LPCSTR DefaultValue, CString &String);
 public:
 	void SetPriority(void);
