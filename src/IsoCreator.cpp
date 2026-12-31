@@ -66,7 +66,7 @@ void CIsoCreator::SetParams(LPCSTR VolumeLabel, int CopyProtectionSize)
 {
 	m_VolumeLabel = VolumeLabel;
 	if(m_VolumeLabel.GetLength() > 30){
-		m_VolumeLabel = m_VolumeLabel.Left(30);
+		m_VolumeLabel = CDirStructure::LeftSJIS(m_VolumeLabel,30);
 	}
 #if COPY_PROTECTION
 	m_CopyProtectionSize = CopyProtectionSize;
