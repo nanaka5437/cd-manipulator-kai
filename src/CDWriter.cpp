@@ -151,6 +151,20 @@ void CCDWriter::FlushBuffer(void)
 	m_MMCWriter.FlushBuffer();
 }
 
+#define WAIT_READY_LIMIT	600		//   seconds
+
+void CCDWriter::WaitForReady(void)
+{
+	int i;
+
+	for(i=0;i<WAIT_READY_LIMIT;i++){
+		if(m_MMCWriter.TestUnitReady() != 2){
+			break;
+		}
+		Sleep(1000);
+	}
+}
+
 //   false : the last write or the cache flush failed (see GetErrorParams)
 bool CCDWriter::FinishWriting(void)
 {
@@ -160,9 +174,7 @@ bool CCDWriter::FinishWriting(void)
 	RetValue = m_MMCWriter.FlushBuffer();
 	//   the commands below may overwrite the sense data
 	m_MMCWriter.GetErrorParams(sk,asc,ascq);
-	while(m_MMCWriter.TestUnitReady() == 2){
-		Sleep(1000);
-	}
+	WaitForReady();
 	m_MMCWriter.PreventMediaRemoval(0);
 	m_MMCWriter.ReWind();
 	m_MMCWriter.SetErrorParams(sk,asc,ascq);
@@ -173,9 +185,7 @@ bool CCDWriter::FinishWriting(void)
 void CCDWriter::AbortWriting(void)
 {
 	m_MMCWriter.FlushBuffer();
-	while(m_MMCWriter.TestUnitReady() == 2){
-		Sleep(1000);
-	}
+	WaitForReady();
 	m_MMCWriter.PreventMediaRemoval(0);
 	m_MMCWriter.ReWind();
 }
