@@ -64,6 +64,8 @@ ctest --test-dir build -C Release --output-on-failure
 python tools/package-release.py --kai-dir dist --mame-bin mame0287b_x64.exe --out build/release
 ```
 
+GitHub Actionsの「Build release ZIP」(`.github/workflows/build-release-zip.yml`)でも作れます。Actionsタブで選び、「Run workflow」で実行します。本体のビルドとテスト、ヘルプとMAME公式バイナリの取得、ZIPの作成と内容の確認まで行い、ZIPを実行結果のページの「Artifacts」に保存します。Releaseの公開は行いません。このワークフローか `tools/package-release.py` を変更するPRでも自動で実行します。
+
 ## chdmanをソースからビルドする
 
 GitHub Actionsの「Build chdman」(`.github/workflows/build-chdman.yml`)は、MAME 0.287の公式ソースからWindows x64版の `chdman.exe` をビルドします。Actionsタブで選び、「Run workflow」で実行します。このワークフローを変更するPRでも自動で実行します。
@@ -75,7 +77,7 @@ GitHub Actionsの「Build chdman」(`.github/workflows/build-chdman.yml`)は、M
 ## リリースの手順
 
 1. `src/CDMVersion.h` のバージョン表記と [更新履歴](CHANGELOG.md) を揃えます。
-2. 配布用ZIPを作り、ビルドとテストの結果、ZIPに入っているEXEのバージョン、言語ファイル、ライセンス文書を確認します。
+2. 配布用ZIPを作り(「Build release ZIP」でも可)、ビルドとテストの結果、ZIPに入っているEXEのバージョン、言語ファイル、ライセンス文書を確認します。
 3. リリースの差分をPRで `main` に統合します。検証済みのコミットが `main` に含まれることを確認してから、そのコミットにリリースタグを付けます。
 4. 更新履歴と対応するリリース説明を用意し、確認した実行用ZIPを添付してGitHub Releaseを公開します。chdmanが前回と同じ場合、対応ソースは公開済みのファイルへの直リンクをリリース説明とZIP内のREADMEに載せます。
 
