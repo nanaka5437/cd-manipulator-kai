@@ -14,6 +14,7 @@ protected:
 	WORD m_SubcodeCRCTable[256];
 public:
 	void Initialize(CAspi * Aspi);
+	BYTE m_SRB_Status;
 	BYTE m_SK;
 	BYTE m_ASC;
 	BYTE m_ASCQ;
