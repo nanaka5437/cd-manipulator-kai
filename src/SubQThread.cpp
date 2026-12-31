@@ -221,7 +221,8 @@ bool CSubQThread::AnalyzeMethod0(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 				idx = Index;
 			}
 			if(Prev == m_StartLBA){
-				if(AnalyzeMethod2(Prev,lba,SessionNo)){
+				//   including lba : it may be the first frame of a track
+				if(AnalyzeMethod2(Prev,lba + 1,SessionNo)){
 					Track = tr;
 					Index = idx;
 					StepUp = STEP_UP1;
@@ -232,7 +233,7 @@ bool CSubQThread::AnalyzeMethod0(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 			}
 			if(tr != Track || idx != Index){
 				if(StepUp <= STEP_UP1 * 4){
-					if(AnalyzeMethod1(Prev,lba,SessionNo)){
+					if(AnalyzeMethod1(Prev,lba + 1,SessionNo)){
 						Track = tr;
 						Index = idx;
 						StepUp = STEP_UP1;
@@ -315,7 +316,8 @@ bool CSubQThread::AnalyzeMethod1(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 				idx = Index;
 			}
 			if(Prev == m_StartLBA){
-				if(AnalyzeMethod2(m_StartLBA,lba,SessionNo)){
+				//   including lba : it may be the first frame of a track
+				if(AnalyzeMethod2(m_StartLBA,lba + 1,SessionNo)){
 					Track = tr;
 					Index = idx;
 				} else {
@@ -323,7 +325,7 @@ bool CSubQThread::AnalyzeMethod1(DWORD StartLBA, DWORD EndLBA,BYTE SessionNo)
 				}
 			}
 			if(tr != Track || idx != Index){
-				if(AnalyzeMethod2(Prev,lba,SessionNo)){
+				if(AnalyzeMethod2(Prev,lba + 1,SessionNo)){
 					Track = tr;
 					Index = idx;
 				} else {
