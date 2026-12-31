@@ -36,6 +36,7 @@ jobs:
           msystem: MINGW64
           update: true
           install: >-
+            diffutils
             git
             make
             mingw-w64-x86_64-gcc
