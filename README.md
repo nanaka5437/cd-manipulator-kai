@@ -91,4 +91,4 @@ Kaiの元の配布元は [物置部屋。の CD Manipulator](http://www.storeroo
 
 対応ソースはKaiの `v2.70-kai.8` で公開しています。[MAME 0.287 対応ソース（.7z）](https://github.com/microom/cd-manipulator-kai/releases/download/v2.70-kai.8/MAME-0.287-source.7z)
 
-ダークモードには [darkmodelib](https://github.com/ozone10/win32-darkmodelib/tree/25298e8a92ed0fac8e17b3e6878df5bbd7a5d699)（MPL-2.0、一部MIT）を使用しています。対応するソースはリンク先のリビジョンにあり、ライセンス文書は配布ZIPの `licenses/darkmodelib/` に同梱します。
+ダークモードには [darkmodelib](https://github.com/nanaka5437/win32-darkmodelib/tree/25298e8a92ed0fac8e17b3e6878df5bbd7a5d699)（MPL-2.0、一部MIT）を使用しています。対応するソースはリンク先のリビジョンにあり、ライセンス文書は配布ZIPの `licenses/darkmodelib/` に同梱します。
