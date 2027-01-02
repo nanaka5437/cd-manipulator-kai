@@ -2,9 +2,12 @@ name: Build release ZIP
 
 # Builds Kai, runs the tests and makes the distribution ZIP as an artifact.
 # It does not publish anything: test the ZIP before you create a release.
-# Start it from the Actions tab, or change one of the files below in a pull request.
+# Start it from the Actions tab, push a v* tag, or change one of the files below in a pull request.
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
   pull_request:
     paths:
       - .github/workflows/build-release-zip.yml
