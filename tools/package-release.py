@@ -68,15 +68,48 @@ def extract_source_archive(source, output):
     raise ValueError(f"{source}: no valid 7z archive found")
 
 
+def read_base_version():
+    header = (ROOT / "src/CDMVersion.h").read_text(encoding="ascii")
+    for macro in ("CDM_BASE_VERSION", "APP_VERSION"):
+        match = re.search(rf'^#define {macro} "([^"]+)"$', header, re.MULTILINE)
+        if match is not None:
+            return match.group(1)
+    raise ValueError("CDM_BASE_VERSION macro not found in src/CDMVersion.h")
+
+
+def resolve_package_version(base_version):
+    describe = subprocess.run(
+        ["git", "describe", "--long", "--tags"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if describe.returncode == 0:
+        match = re.match(r"^(.+)-([0-9]+)-g([0-9a-fA-F]+)$", describe.stdout.strip())
+        if match is not None:
+            tag = re.sub(r"[^A-Za-z0-9._-]+", "-", match.group(1))
+            rev_num = int(match.group(2))
+            rev_hash = match.group(3)
+            if rev_num == 0:
+                return f"{base_version}-{tag}-{rev_hash}"
+            return f"{base_version}-{tag}.{rev_num}-g{rev_hash}"
+
+    rev_parse = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if rev_parse.returncode == 0 and rev_parse.stdout.strip():
+        return f"{base_version}-g{rev_parse.stdout.strip()}"
+    return base_version
+
+
 def package(args):
     verify_hash(args.mame_bin, MAME_ARCHIVES["binary"])
     if args.mame_source is not None:
         verify_hash(args.mame_source, MAME_ARCHIVES["source"])
-    header = (ROOT / "src/CDMVersion.h").read_text(encoding="ascii")
-    match = re.search(r'^#define APP_VERSION "([^"]+)"$', header, re.MULTILINE)
-    if match is None:
-        raise ValueError("APP_VERSION macro not found in src/CDMVersion.h")
-    version = match.group(1)
+    version = resolve_package_version(read_base_version())
     zip_name = f"CD-Manipulator-Kai-{version}-windows-x64.zip"
 
     args.out.mkdir(parents=True, exist_ok=True)

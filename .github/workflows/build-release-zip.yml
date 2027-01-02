@@ -41,6 +41,7 @@ jobs:
       - name: Get the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
 
@@ -69,9 +70,11 @@ jobs:
 
       - name: Check the ZIP
         run: |
-          version=$(sed -n 's/^#define APP_VERSION "\([^"]*\)".*/\1/p' src/CDMVersion.h)
-          zip="CD-Manipulator-Kai-$version-windows-x64.zip"
-          python -m zipfile -e "build/release/$zip" build/check
+          base_version=$(sed -n 's/^#define CDM_BASE_VERSION "\([^"]*\)".*/\1/p' src/CDMVersion.h)
+          app_version=$(sed -n 's/^#define CDM_GENERATED_APP_VERSION "\([^"]*\)".*/\1/p' build/generated/CDMRevision.h)
+          zip_path=$(ls build/release/CD-Manipulator-Kai-*-windows-x64.zip)
+          zip=$(basename "$zip_path")
+          python -m zipfile -e "$zip_path" build/check
           same() {
             test "$(sha256sum < "$1")" = "$(sha256sum < "$2")" || { echo "::error::$1 is not the expected file"; exit 1; }
           }
@@ -80,7 +83,7 @@ jobs:
           same CdManipulatorKai.exe ../Release/CdManipulatorKai.exe
           exe=$(powershell -NoProfile -Command "(Get-Item CdManipulatorKai.exe).VersionInfo.ProductVersion" | tr -d '\r')
           echo "Version of the program: $exe"
-          test "$exe" = "$version"
+          test "$exe" = "$app_version"
           for name in Japanese.cml English.cml copier.cml; do
             same "$name" "../../languages/$name"
           done
@@ -94,13 +97,14 @@ jobs:
           done
           cd ../..
 
-          if ! grep -m 1 '^## ' CHANGELOG.md | grep -qF "## $version "; then
-            echo "::warning::CHANGELOG.md has changes after $version. Raise the version in src/CDMVersion.h before you publish this ZIP."
+          if ! grep -m 1 '^## ' CHANGELOG.md | grep -qF "## $base_version "; then
+            echo "::warning::CHANGELOG.md has changes after $base_version. Raise the version in src/CDMVersion.h before you publish this ZIP."
           fi
           {
             echo "- File: \`$zip\`"
+            echo "- Version: \`$app_version\`"
             echo "- Commit: \`$(git rev-parse HEAD)\`"
-            echo "- SHA-256: \`$(sha256sum "build/release/$zip" | cut -c 1-64)\`"
+            echo "- SHA-256: \`$(sha256sum "$zip_path" | cut -c 1-64)\`"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The file is a ZIP already, so do not pack it again.
